@@ -1,35 +1,35 @@
 """Structure identity: keys and tautomer canonicalization.
 
-Identity rules are governed by ADR-0001.
+Identity rules are governed by ADR-0001.  A Structure Key has two levels: the
+full InChIKey (stereo-sensitive) and the 14-character skeleton block
+(stereo-insensitive).  Bare canonical SMILES is never used as identity.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
+
+from rdkit.Chem.MolStandardize import rdMolStandardize
 
 from chemops.types import StandardizedStructure, StructureKey
 
-if TYPE_CHECKING:
-    pass
+_TAUTOMER_ENUMERATOR = rdMolStandardize.TautomerEnumerator()
 
 
 def structure_key(structure: StandardizedStructure) -> StructureKey:
     """Compute the Structure Key for a StandardizedStructure.
 
-    Returns both the full InChIKey and the 14-character skeleton key.
-    Bare canonical SMILES is never used as identity (ADR-0001).
-
-    Phase 1: compute InChIKey from the standardized structure.
+    Returns both the full InChIKey and the 14-character skeleton key, taken from
+    the keys already stored on the structure — never re-derived from SMILES.
     """
-    raise NotImplementedError("Phase 1: structure_key()")
+    return StructureKey(full=structure.inchikey, skeleton=structure.inchikey_skeleton)
 
 
 def canonical_tautomer(mol: Any) -> Any:
     """Return the canonical tautomer of a molecule.
 
-    Tautomers must be canonicalized before keying so that tautomer pairs
-    collapse to the same Structure Key (ADR-0001 §Decision 2).
-
-    Phase 1: RDKit MolStandardize tautomer canonicalizer.
+    Uses RDKit's ``TautomerEnumerator.Canonicalize``.  Tautomers must be
+    canonicalized before keying so that tautomer pairs collapse to the same
+    Structure Key (ADR-0001 §Decision 2).
     """
-    raise NotImplementedError("Phase 1: canonical_tautomer()")
+    return _TAUTOMER_ENUMERATOR.Canonicalize(mol)

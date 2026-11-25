@@ -37,6 +37,28 @@ select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF"]
 [tool.mypy]
 strict = true
 warn_unreachable = true
+# RDKit ships syntactically broken .pyi stubs inside its own wheel, which make mypy
+# abort before any per-module override applies.  typings/ shadows them (see
+# typings/rdkit/__init__.pyi); numpy, pydantic and our own source stay strict.
+mypy_path = "typings"
+ignore_missing_imports = true
+# RDKit's shipped stubs are broken in this environment (duplicate-parameter syntax
+# errors in rdkit-stubs/Chem/rdmolfiles.pyi and rdMolDescriptors.pyi).  Skip
+# following imports into rdkit.* so the broken stubs are never parsed; strict mode
+# stays on for our own code.
+follow_imports = "skip"
+
+[[tool.mypy.overrides]]
+module = "chemops.*"
+follow_imports = "normal"
+
+[[tool.mypy.overrides]]
+module = "trustbioeval.*"
+follow_imports = "normal"
+
+[[tool.mypy.overrides]]
+module = "admet_models.*"
+follow_imports = "normal"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
