@@ -107,8 +107,12 @@ def _needs_variation(x: NDArray[Any]) -> None:
         raise ValueError("Spearman correlation is undefined on constant input")
 
 
-_MIN_SURVIVING_RESAMPLES = 20
+MIN_SURVIVING_RESAMPLES = 20
 """Fewest resamples a percentile interval may be computed from.
+
+Public because it is part of this module's contract: a caller choosing ``n_bootstrap``
+needs to know the floor it will be held to, and can then validate its own configuration
+up front instead of discovering the refusal after an expensive fit.
 
 Applied twice, to two different causes: up front against ``n_bootstrap`` itself (a
 caller asking for too few draws) and after the loop against the survivors (too many
@@ -155,13 +159,13 @@ def _bootstrap_ci_discarding(
     percentile array, so nothing is scored twice and no warning is emitted by the
     underlying library — the warning disappears because the call is not made.
     """
-    if n_bootstrap < _MIN_SURVIVING_RESAMPLES:
+    if n_bootstrap < MIN_SURVIVING_RESAMPLES:
         # A caller error, not a property of the data: distinguished from the degenerate
         # refusal below so the diagnostic names the real cause.  Reporting "0/10
         # resamples were undefined and discarded" for a too-small n_bootstrap sends the
         # reader after data problems that do not exist.
         raise ValueError(
-            f"n_bootstrap must be >= {_MIN_SURVIVING_RESAMPLES} to form a percentile CI, "
+            f"n_bootstrap must be >= {MIN_SURVIVING_RESAMPLES} to form a percentile CI, "
             f"got {n_bootstrap}"
         )
     rng = np.random.default_rng(seed)
@@ -182,11 +186,11 @@ def _bootstrap_ci_discarding(
         kept.append(value)
 
     n_kept = len(kept)
-    if n_kept < _MIN_SURVIVING_RESAMPLES or n_degenerate > _MAX_DEGENERATE_FRACTION * n_bootstrap:
+    if n_kept < MIN_SURVIVING_RESAMPLES or n_degenerate > _MAX_DEGENERATE_FRACTION * n_bootstrap:
         raise TooManyDegenerateResamplesError(
             f"{name}: {n_degenerate}/{n_bootstrap} bootstrap resamples were undefined and "
             f"discarded, leaving {n_kept}; refusing to report a CI from that few draws "
-            f"(need >= {_MIN_SURVIVING_RESAMPLES} survivors and "
+            f"(need >= {MIN_SURVIVING_RESAMPLES} survivors and "
             f"<= {_MAX_DEGENERATE_FRACTION:.0%} discarded). "
             "Collect more data or rebalance the sample; do not lower the threshold."
         )

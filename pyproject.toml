@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/chemops", "src/trustbioeval", "src/admet_models"]
+packages = ["src/chemops", "src/trustbioeval", "src/admet_models", "src/admet_campaign"]
 
 [project]
 name = "admet-intelligence-platform"
@@ -58,6 +58,10 @@ follow_imports = "normal"
 
 [[tool.mypy.overrides]]
 module = "admet_models.*"
+follow_imports = "normal"
+
+[[tool.mypy.overrides]]
+module = "admet_campaign.*"
 follow_imports = "normal"
 
 [tool.pytest.ini_options]
