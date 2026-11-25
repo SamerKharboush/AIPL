@@ -36,6 +36,13 @@ class LeakageReport:
     """
 
     findings: list[LeakageFinding] = field(default_factory=list)
+    checks_run: tuple[str, ...] = ()
+    """Kinds of check that actually executed, in the order they ran.
+
+    A finding with kind ``"<check>_not_run"`` and severity ``INFO`` is emitted for every
+    check whose inputs were not supplied, so a reader can always tell "checked and clean"
+    from "never checked".  ``checks_run`` is the machine-readable half of the same fact.
+    """
 
     def is_clean(self, threshold: Severity) -> bool:
         """Return True if no finding meets or exceeds the severity threshold.
