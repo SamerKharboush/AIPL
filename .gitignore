@@ -1,0 +1,33 @@
+# Agent / tooling state
+.codeatlas/
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Data & experiments (tracked by DVC, not git)
+data/raw/
+data/interim/
+data/processed/
+mlruns/
+artifacts/
+*.ckpt
+*.pt
+*.onnx
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+
+# OS
+.DS_Store
+Thumbs.db
