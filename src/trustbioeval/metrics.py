@@ -5,10 +5,20 @@ PLAN.md.  Every function takes an explicit ``seed`` and ``n_bootstrap``; there i
 default seed anywhere in this module (AGENTS.md non-negotiable 5).
 
 Degenerate input never returns a quiet wrong number.  The behaviour is uniform: a
-degenerate input raises ``ValueError`` naming what was wrong.  Where a CI cannot be
-formed (for example a bootstrap resample that happens to contain one class) the
-statistic's own degenerate rule applies and the resample is reported through the same
-exception path, so the failure is loud rather than silent.
+degenerate input raises ``ValueError`` naming what was wrong.
+
+A degenerate *bootstrap resample* is different from a degenerate input, and the two are
+handled differently on purpose.  The input is guarded up front (``_needs_two_classes``)
+and a single-class input raises.  A resample, though, can be single-class purely by
+sampling noise — with 2 positives in 12 rows, 52 of 400 resamples were.  Substituting a
+value there (the old ``degenerate=0.5``) pinned ``ci_low`` to exactly 0.5, an artefact
+of the substitution rather than a property of the data, on exactly the imbalanced
+endpoints (dili, herg, most toxicity sets) where it is the normal case.  So an undefined
+resample is **discarded and counted**, never scored; the count is reported on the
+``MetricValue`` (``n_degenerate``); and if too many resamples are discarded the metric is
+**refused** with ``TooManyDegenerateResamplesError`` rather than reported from a
+handful of draws.  Nothing is suppressed with a warnings filter: the undefined resamples
+are no longer passed to the statistic, so there is nothing left to warn about.
 """
 
 from __future__ import annotations
@@ -23,7 +33,6 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 
-from trustbioeval.bootstrap import bootstrap_ci
 from trustbioeval.types import MetricValue
 
 if TYPE_CHECKING:
@@ -69,28 +78,124 @@ def _needs_two_classes(y: NDArray[Any]) -> None:
         raise ValueError("metric is undefined with a single class present in the labels")
 
 
-def _safe(degenerate: float, statistic: Any) -> Any:
-    """Wrap a statistic so a degenerate resample yields ``degenerate``.
+def _auroc_stat(yy: NDArray[Any], pp: NDArray[Any]) -> float:
+    """AUROC, raising ``ValueError`` on a single-class resample so it is discarded.
 
-    A bootstrap draw can contain a single class (AUROC, AUPRC) or constant ranks
-    (Spearman); the metric is undefined there.  Substituting the chance/boundary value
-    keeps the draw in the resample and the CI honest — dropping it would silently narrow
-    the interval, which is the failure AGENTS.md non-negotiable 3 exists to prevent.
+    ``roc_auc_score`` itself raises on one class, but only after emitting an
+    ``UndefinedMetricWarning``; the guard runs first so nothing is scored and nothing
+    warns.
     """
+    if np.unique(yy).size < 2:
+        raise ValueError("AUROC is undefined with a single class present in the resample")
+    return float(roc_auc_score(yy, pp))
 
-    def wrapped(*args: Any) -> float:
-        try:
-            value = float(statistic(*args))
-        except ValueError:
-            return degenerate
-        return degenerate if not np.isfinite(value) else value
 
-    return wrapped
+def _auprc_stat(yy: NDArray[Any], pp: NDArray[Any]) -> float:
+    """AUPRC, raising ``ValueError`` on a single-class resample so it is discarded.
+
+    ``average_precision_score`` does **not** raise on a single-class resample — it warns
+    and returns a value (recall set to 1), which is precisely the silent substitution
+    item 0 removes.  The guard makes the resample undefined and therefore discarded.
+    """
+    if np.unique(yy).size < 2:
+        raise ValueError("AUPRC is undefined with a single class present in the resample")
+    return float(average_precision_score(yy, pp))
 
 
 def _needs_variation(x: NDArray[Any]) -> None:
     if np.unique(x).size < 2:
         raise ValueError("Spearman correlation is undefined on constant input")
+
+
+_MIN_SURVIVING_RESAMPLES = 20
+"""Fewest resamples a percentile interval may be computed from.
+
+Applied twice, to two different causes: up front against ``n_bootstrap`` itself (a
+caller asking for too few draws) and after the loop against the survivors (too many
+draws discarded as undefined).  Keeping them separate keeps each diagnostic truthful.
+"""
+
+_MAX_DEGENERATE_FRACTION = 0.5
+"""Refuse a CI when more than this fraction of resamples had to be discarded.
+
+Half is the point at which the surviving draws are a minority of the resample and the
+percentile interval stops being a statement about the data: with a 2-of-12 positive
+rate, 52/400 = 13% are discarded and the interval is still meaningful; at 50% the
+interval is an artefact of which draws happened to survive.  A caller who needs a
+usable interval on a more imbalanced endpoint must collect more data, not lower this.
+"""
+
+
+class TooManyDegenerateResamplesError(ValueError):
+    """Raised when too few bootstrap resamples survived to form an honest CI.
+
+    A refusal, not a guess: the metric is not reported at all rather than reported from
+    a handful of draws.  Subclasses ``ValueError`` so existing ``except ValueError``
+    handling still catches it.
+    """
+
+
+def _bootstrap_ci_discarding(
+    statistic: Any,
+    *arrays: NDArray[Any],
+    n_bootstrap: int,
+    seed: int,
+    name: str,
+    alpha: float = 0.05,
+) -> tuple[float, float, int]:
+    """Bootstrap CI that discards undefined resamples and counts them.
+
+    A resample the statistic cannot score (single class for AUROC/AUPRC, constant ranks
+    for Spearman) is dropped and tallied; the percentile interval is taken over the
+    survivors.  If the survivors are fewer than ``1 - _MAX_DEGENERATE_FRACTION`` of the
+    draws, or fewer than 20 in absolute terms, the metric is refused with
+    :class:`TooManyDegenerateResamplesError` naming the counts.
+
+    The statistic is called inside ``try`` but the degenerate resamples never reach the
+    percentile array, so nothing is scored twice and no warning is emitted by the
+    underlying library — the warning disappears because the call is not made.
+    """
+    if n_bootstrap < _MIN_SURVIVING_RESAMPLES:
+        # A caller error, not a property of the data: distinguished from the degenerate
+        # refusal below so the diagnostic names the real cause.  Reporting "0/10
+        # resamples were undefined and discarded" for a too-small n_bootstrap sends the
+        # reader after data problems that do not exist.
+        raise ValueError(
+            f"n_bootstrap must be >= {_MIN_SURVIVING_RESAMPLES} to form a percentile CI, "
+            f"got {n_bootstrap}"
+        )
+    rng = np.random.default_rng(seed)
+    n = len(arrays[0])
+    kept: list[float] = []
+    n_degenerate = 0
+    for _ in range(n_bootstrap):
+        indices = rng.integers(0, n, size=n)
+        resampled = [arr[indices] for arr in arrays]
+        try:
+            value = float(statistic(*resampled))
+        except ValueError:
+            n_degenerate += 1
+            continue
+        if not np.isfinite(value):
+            n_degenerate += 1
+            continue
+        kept.append(value)
+
+    n_kept = len(kept)
+    if n_kept < _MIN_SURVIVING_RESAMPLES or n_degenerate > _MAX_DEGENERATE_FRACTION * n_bootstrap:
+        raise TooManyDegenerateResamplesError(
+            f"{name}: {n_degenerate}/{n_bootstrap} bootstrap resamples were undefined and "
+            f"discarded, leaving {n_kept}; refusing to report a CI from that few draws "
+            f"(need >= {_MIN_SURVIVING_RESAMPLES} survivors and "
+            f"<= {_MAX_DEGENERATE_FRACTION:.0%} discarded). "
+            "Collect more data or rebalance the sample; do not lower the threshold."
+        )
+    values: NDArray[Any] = np.asarray(kept, dtype=np.float64)
+    return (
+        float(np.percentile(values, 100 * alpha / 2)),
+        float(np.percentile(values, 100 * (1 - alpha / 2))),
+        n_degenerate,
+    )
 
 
 def _metric(
@@ -100,20 +205,25 @@ def _metric(
     arrays: tuple[Any, ...],
     n: int,
     seed: int,
-    *,
-    degenerate: Any = None,
 ) -> MetricValue:
-    """Wrap a point estimate with its bootstrap CI.
+    """Wrap a point estimate with a bootstrap CI that discards undefined resamples.
 
-    ``degenerate`` is the value substituted when a resample is degenerate (one class in a
-    bootstrap draw, constant ranks, or a non-finite result).  ``None`` means a degenerate
-    resample is an error rather than a substitution.
+    ``statistic`` must raise ``ValueError`` on a resample it cannot score; such a
+    resample is discarded and counted (``MetricValue.n_degenerate``), never replaced by
+    a constant.  Too many discards raises :class:`TooManyDegenerateResamplesError`
+    rather than reporting an interval built from a minority of draws.
     """
-    if n < 1:
-        raise ValueError(f"n_bootstrap must be >= 1, got {n}")
-    stat = statistic if degenerate is None else _safe(float(degenerate), statistic)
-    ci_low, ci_high = bootstrap_ci(stat, *arrays, n_bootstrap=n, seed=seed)
-    return MetricValue(name=name, value=value, ci_low=ci_low, ci_high=ci_high, n_bootstrap=n)
+    ci_low, ci_high, n_degenerate = _bootstrap_ci_discarding(
+        statistic, *arrays, n_bootstrap=n, seed=seed, name=name
+    )
+    return MetricValue(
+        name=name,
+        value=value,
+        ci_low=ci_low,
+        ci_high=ci_high,
+        n_bootstrap=n,
+        n_degenerate=n_degenerate,
+    )
 
 
 def auroc(
@@ -133,11 +243,10 @@ def auroc(
     return _metric(
         "auroc",
         float(roc_auc_score(y, p)),
-        roc_auc_score,
+        _auroc_stat,
         (y, p),
         n_bootstrap,
         seed,
-        degenerate=0.5,
     )
 
 
@@ -158,7 +267,7 @@ def auprc(
     return _metric(
         "auprc",
         float(average_precision_score(y, p)),
-        average_precision_score,
+        _auprc_stat,
         (y, p),
         n_bootstrap,
         seed,
@@ -291,7 +400,7 @@ def spearman(
 
     value = stat(y, p)
     _needs_variation(p)
-    return _metric("spearman", value, stat, (y, p), n_bootstrap, seed, degenerate=0.0)
+    return _metric("spearman", value, stat, (y, p), n_bootstrap, seed)
 
 
 def _rankdata(x: NDArray[Any]) -> NDArray[Any]:

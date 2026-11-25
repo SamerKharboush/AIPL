@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 from trustbioeval.metrics import (
+    TooManyDegenerateResamplesError,
     auprc,
     auroc,
     brier,
@@ -144,6 +145,64 @@ class TestDegenerateInputs:
             brier(np.array([1.5]), np.array([1]), n_bootstrap=10, seed=1)
 
 
+class TestDegenerateResamplesDiscarded:
+    """Item 0: a degenerate bootstrap resample is discarded and counted, never scored.
+
+    The old code substituted ``degenerate=0.5`` for a single-class AUROC resample,
+    which pinned ``ci_low`` to exactly 0.5 on imbalanced inputs (2 positives in 12 rows
+    gave 52/400 single-class resamples).  The fix discards them, reports the count on
+    ``MetricValue.n_degenerate``, and refuses when too few survive.
+    """
+
+    def test_imbalanced_ci_lower_bound_is_not_pinned_to_half(self) -> None:
+        # 2 positives in 12 rows: the reported case.  The lower bound must be a property
+        # of the data, not the 0.5 substitution artefact.
+        p = np.linspace(0.05, 0.95, 12)
+        y = np.array([1, 1] + [0] * 10)
+        mv = auroc(p, y, n_bootstrap=400, seed=0)
+        assert mv.ci_low != 0.5, f"ci_low pinned to 0.5: {mv}"
+        assert mv.n_degenerate > 0, f"expected discarded resamples, got {mv.n_degenerate}"
+
+    def test_discard_count_is_reported(self) -> None:
+        p = np.linspace(0.05, 0.95, 12)
+        y = np.array([1, 1] + [0] * 10)
+        mv = auprc(p, y, n_bootstrap=400, seed=0)
+        assert mv.n_degenerate > 0
+        # The count is the number of undefined resamples, not a fabricated value.
+        assert mv.n_degenerate < mv.n_bootstrap
+
+    def test_too_many_discards_refuses(self) -> None:
+        from trustbioeval.metrics import TooManyDegenerateResamplesError
+
+        # 1 positive in 6 rows: ~1/3 of resamples are single-class.  With a small
+        # n_bootstrap the survivors fall below the absolute floor of 20, so the metric
+        # is refused rather than reported from a handful of draws.
+        p = np.linspace(0.05, 0.95, 6)
+        y = np.array([1] + [0] * 5)
+        with pytest.raises(TooManyDegenerateResamplesError, match="refusing"):
+            auroc(p, y, n_bootstrap=25, seed=0)
+
+    def test_no_warnings_emitted(self) -> None:
+        """The warnings disappear because undefined resamples are not scored, not because
+        they were hidden by a filter."""
+        import warnings
+
+        p = np.linspace(0.05, 0.95, 12)
+        y = np.array([1, 1] + [0] * 10)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            auroc(p, y, n_bootstrap=400, seed=0)
+            auprc(p, y, n_bootstrap=400, seed=0)
+
+    def test_point_estimate_unaffected(self) -> None:
+        # The full-sample point estimate is guarded by _needs_two_classes and is
+        # unchanged by the resample-discard logic.
+        p = np.array([0.1, 0.4, 0.35, 0.8, 0.6, 0.9])
+        y = np.array([0, 0, 1, 0, 1, 1])
+        mv = auroc(p, y, n_bootstrap=200, seed=1)
+        assert mv.value == pytest.approx(2 / 3)
+
+
 class TestReproducibility:
     def test_same_seed_reproduces_every_metric(self) -> None:
         for fn, args in (
@@ -162,3 +221,35 @@ class TestReproducibility:
         mv = brier(P, Y, n_bootstrap=500, seed=5)
         assert mv.ci_low < mv.value < mv.ci_high or mv.ci_low < mv.ci_high
         assert (mv.ci_low, mv.ci_high) != (mv.value, mv.value)
+
+
+class TestResampleFloorDiagnostics:
+    """Too few draws requested and too many draws discarded are different failures.
+
+    Both end in a refusal, but conflating them reported "0/10 resamples were undefined
+    and discarded" for a caller who simply asked for 10 draws, sending the reader after
+    a data problem that did not exist.
+    """
+
+    Y = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0])
+    P = np.array([1.1, 2.1, 2.9, 4.2, 5.1, 5.9, 7.2, 8.1, 8.9, 10.2])
+
+    def test_too_few_requested_draws_is_a_plain_value_error(self) -> None:
+        with pytest.raises(ValueError) as excinfo:
+            mae(self.P, self.Y, n_bootstrap=10, seed=1)
+        assert not isinstance(excinfo.value, TooManyDegenerateResamplesError), (
+            "a too-small n_bootstrap was reported as a degenerate-resample refusal"
+        )
+        assert "n_bootstrap must be >=" in str(excinfo.value)
+
+    def test_that_error_does_not_claim_resamples_were_discarded(self) -> None:
+        with pytest.raises(ValueError) as excinfo:
+            mae(self.P, self.Y, n_bootstrap=10, seed=1)
+        assert "discarded" not in str(excinfo.value), (
+            f"message blames discarded resamples when none were: {excinfo.value}"
+        )
+
+    def test_a_sufficient_request_still_reports(self) -> None:
+        mv = mae(self.P, self.Y, n_bootstrap=200, seed=1)
+        assert mv.n_degenerate == 0
+        assert mv.ci_low < mv.value < mv.ci_high

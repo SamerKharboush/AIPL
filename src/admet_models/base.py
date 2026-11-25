@@ -26,8 +26,17 @@ class Predictor(ABC):
         self,
         features: NDArray[Any],
         labels: NDArray[Any],
+        *,
+        calibration_features: NDArray[Any] | None = None,
+        calibration_labels: NDArray[Any] | None = None,
     ) -> None:
-        """Train the model."""
+        """Train the model.
+
+        ``calibration_features``/``calibration_labels`` are the dedicated calibration
+        split (``chemops.splits`` ``Split.calibration``) that training never saw.
+        Branch B **requires** them (AGENTS.md non-negotiable 2); a branch that does not
+        need them may ignore them.
+        """
         ...
 
     @abstractmethod

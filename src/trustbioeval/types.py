@@ -83,6 +83,14 @@ class MetricValue:
     ci_low: float
     ci_high: float
     n_bootstrap: int
+    n_degenerate: int = 0
+    """Bootstrap resamples discarded as undefined (e.g. single-class draws for AUROC).
+
+    A metric whose CI rests on too few surviving resamples is refused, not reported
+    (see ``trustbioeval.metrics``); this field is how a reader sees the discard rate
+    that the reported interval was built from.  Defaults to 0 so every existing
+    construction site keeps working.
+    """
 
 
 @dataclass(frozen=True)
