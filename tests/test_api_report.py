@@ -80,7 +80,7 @@ class TestBothStatementsAreAlwaysPresent:
         assert "not validated accuracy" in NOT_BENCHMARKED_STATEMENT
 
     def test_the_research_statement_matches_the_project_instruction(self) -> None:
-        """AGENTS.md states this sentence; the report must not paraphrase it away."""
+        """README.md states this sentence; the report must not paraphrase it away."""
         assert RESEARCH_STATEMENT == (
             "This is a research-screening tool, not a replacement for experimental "
             "validation or clinical assessment."
@@ -211,34 +211,124 @@ class TestTheReportIsDeterministicAndSelfContained:
         assert "rejections" in summary
 
 
-class TestThePdfRendererIsHonestlyUnavailable:
-    def test_it_is_registered_but_not_available(self) -> None:
-        assert PDFRenderer.is_available() is False
-        assert "pdf" in {name for name, _ in unavailable_renderers()}
+class TestThePdfRendererProbesItsBackend:
+    @staticmethod
+    def _fake_import(monkeypatch: pytest.MonkeyPatch, failure: Exception | None) -> None:
+        def import_module(name: str) -> object:
+            assert name == "weasyprint"
+            if failure is not None:
+                raise failure
+            return object()
 
-    def test_it_names_what_is_missing(self) -> None:
-        reason = PDFRenderer.unavailable_reason()
-        assert "unapproved dependency" in reason
-        assert "WeasyPrint" in reason or "ReportLab" in reason
+        monkeypatch.setattr(screening_report, "import_module", import_module)
 
-    def test_rendering_raises_rather_than_producing_a_renamed_html_file(
-        self, result: ScreeningResult
+    def test_a_native_library_failure_is_unavailable_with_a_specific_reason(
+        self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        with pytest.raises(NotImplementedError, match="unapproved dependency"):
+        """The package can import and still fail; the reason must say what is missing."""
+        self._fake_import(monkeypatch, OSError("cannot load library 'libgobject-2.0-0'"))
+        assert PDFRenderer.is_available() is False
+        reason = PDFRenderer.unavailable_reason()
+        assert "WeasyPrint" in reason
+        assert "GTK/Pango native libraries" in reason
+        assert "Docker image has them" in reason
+
+    def test_a_missing_package_is_unavailable_with_a_reason(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._fake_import(monkeypatch, ImportError("No module named 'weasyprint'"))
+        assert PDFRenderer.is_available() is False
+        assert "weasyprint" in PDFRenderer.unavailable_reason().lower()
+
+    def test_a_successful_import_makes_the_backend_available(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._fake_import(monkeypatch, None)
+        assert PDFRenderer.is_available() is True
+
+    def test_bytes_are_produced_by_a_separate_contract(self, result: ScreeningResult) -> None:
+        """PDF must never travel through the text return type."""
+        with pytest.raises(NotImplementedError, match="binary"):
             PDFRenderer().render(result)
 
-    def test_it_is_not_offered_as_an_available_renderer(self) -> None:
+    def test_text_renderers_refuse_the_byte_contract(self, result: ScreeningResult) -> None:
+        for name in ("json", "html"):
+            with pytest.raises(NotImplementedError, match="text"):
+                get_renderer(name).render_bytes(result)
+
+    def test_an_unavailable_backend_cannot_render_bytes(
+        self, result: ScreeningResult, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._fake_import(monkeypatch, OSError("cannot load library 'libgobject-2.0-0'"))
+        with pytest.raises(NotImplementedError, match="GTK/Pango"):
+            PDFRenderer().render_bytes(result)
+
+    def test_the_pdf_path_keeps_both_statements_in_the_html_it_renders(
+        self, result: ScreeningResult, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The PDF path is the HTML document, not a second layout with shorter banners."""
+        import sys
+        from types import ModuleType
+
+        captured: dict[str, str] = {}
+
+        class FakeHTML:
+            def __init__(self, string: str) -> None:
+                captured["html"] = string
+
+            def write_pdf(self) -> bytes:
+                return b"%PDF-fake"
+
+        fake = ModuleType("weasyprint")
+        fake.HTML = FakeHTML  # type: ignore[attr-defined]
+        monkeypatch.setitem(sys.modules, "weasyprint", fake)
+        monkeypatch.setattr(screening_report, "import_module", lambda name: fake)
+
+        assert PDFRenderer().render_bytes(result).startswith(b"%PDF-")
+        for statement in (RESEARCH_STATEMENT, NOT_BENCHMARKED_STATEMENT):
+            assert statement in captured["html"]
+
+    def test_the_registry_reflects_the_available_state(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(PDFRenderer, "is_available", classmethod(lambda cls: True))
+        assert "pdf" in available_renderers()
+        assert "pdf" not in {name for name, _ in unavailable_renderers()}
+
+    def test_the_registry_reflects_the_unavailable_state(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(PDFRenderer, "is_available", classmethod(lambda cls: False))
         assert "pdf" not in available_renderers()
+        assert "pdf" in {name for name, _ in unavailable_renderers()}
 
     def test_the_report_discloses_the_unavailable_branches_and_renderer(
         self, result: ScreeningResult
     ) -> None:
         names = {entry["name"] for entry in report_dict(result)["unavailable_branches"]}
-        assert {"BranchAPredictor", "BranchCPredictor", "PDFRenderer"} <= names
+        assert {"BranchAPredictor", "BranchCPredictor"} <= names
+        assert ("PDFRenderer" in names) is (not PDFRenderer.is_available())
 
     def test_an_unknown_renderer_name_is_an_error(self) -> None:
         with pytest.raises((KeyError, ValueError)):
             get_renderer("postscript")
+
+
+@pytest.mark.skipif(not PDFRenderer.is_available(), reason=PDFRenderer.unavailable_reason())
+def test_a_real_pdf_carries_both_mandatory_statements(result: ScreeningResult) -> None:
+    """Only runs where WeasyPrint's native libraries load; assert on PDF text, not HTML."""
+    from io import BytesIO
+
+    from pypdf import PdfReader
+
+    pdf = PDFRenderer().render_bytes(result)
+    assert isinstance(pdf, bytes), "the PDF renderer returned text"
+    assert pdf.startswith(b"%PDF-"), "output is not a PDF"
+    text = " ".join(
+        " ".join(page.extract_text() or "" for page in PdfReader(BytesIO(pdf)).pages).split()
+    )
+    for statement in (RESEARCH_STATEMENT, NOT_BENCHMARKED_STATEMENT):
+        assert " ".join(statement.split()) in text
 
 
 def test_the_module_defines_no_numeric_accuracy_constant() -> None:

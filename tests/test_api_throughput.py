@@ -1,6 +1,6 @@
 """Throughput benchmark: 10,000 molecules through the real serving path.
 
-PLAN.md Phase 5 asks for "10,000 molecules x all endpoints, as a **CI benchmark with a
+The benchmark asks for "10,000 molecules x all endpoints, as a **CI benchmark with a
 threshold**".  This file is that benchmark.  It is ``slow``-marked and excluded from the
 default suite (see ``addopts`` in ``pyproject.toml``); run it with::
 
@@ -14,7 +14,7 @@ thresholds carry deliberate headroom over them because CI hardware differs.
 What is **not** measured: the full 22-endpoint sweep.  Two endpoints are measured, which
 gives the marginal per-endpoint cost honestly, and that marginal figure is what the
 architecture claim rests on.  A 22-endpoint threshold is left for real CI hardware and is
-named as unmeasured in ``.scratch/admet-platform/issues/``.
+explicitly unmeasured: no figure is claimed for it.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ if TYPE_CHECKING:
     from admet_api.screening import ScreeningRequest
 
 THROUGHPUT_ROWS = 10_000
-"""SPEC.md §2 item 1 and PLAN.md Phase 5: the stated library size per submission."""
+"""SPEC.md §2 item 1: the stated library size per submission."""
 
 # Measured on the development machine (Windows 11, Python 3.12, LightGBM CPU,
 # ECFP width 128), with the suite's own synthetic pool:

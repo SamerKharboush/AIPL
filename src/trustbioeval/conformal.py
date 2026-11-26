@@ -1,7 +1,7 @@
 """Mondrian conformal prediction: class/bin-conditional coverage.
 
 Per ADR-0003 §Decision 2: Mondrian (not marginal) because ADMET classes are imbalanced.
-Phase 2 per PLAN.md.  No chemistry: this module sees scores, groups and labels only.
+Phase 2.  No chemistry: this module sees scores, groups and labels only.
 """
 
 from __future__ import annotations

@@ -1,8 +1,8 @@
 """Model Card generation from run artefacts, never by hand.
 
 GLOSSARY.md: a Model Card records training data, Dataset Digest, Splits, metrics with
-CIs, calibration, Applicability Domain and known limitations.  PLAN.md Phase 4 requires
-it be generated from run artefacts; this module takes an ``EvaluationResult`` plus fit
+CIs, calibration, Applicability Domain and known limitations.  A Model Card must be
+generated from run artefacts; this module takes an ``EvaluationResult`` plus fit
 provenance and emits Markdown.
 
 The card states plainly when a branch was unavailable and when uncertainty came from the

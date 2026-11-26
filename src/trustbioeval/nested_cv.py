@@ -1,7 +1,7 @@
 """Nested cross-validation runner.
 
 Per ADR-0003: 5 inner folds, ≥3 seeds.  A single split is disallowed for selection.
-Phase 2 per PLAN.md.
+Phase 2.
 
 The structural guarantee this module exists to provide: the outer test fold is passed to
 :func:`_select_configuration` **nowhere**.  Selection sees only the outer-train rows, and

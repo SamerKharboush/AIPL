@@ -62,7 +62,7 @@ class LeakageReport:
 class DatasetDigest:
     """Content hash pinning a dataset to a result.
 
-    A reported metric without a Dataset Digest is not a result (AGENTS.md non-negotiable 4).
+    A reported metric without a Dataset Digest is not a result (docs/SPEC.md non-negotiable 4).
     """
 
     algorithm: str
@@ -75,7 +75,7 @@ class MetricValue:
     """A metric value with its bootstrap confidence interval.
 
     A metric without a CI must be unrepresentable — no default of None for CI bounds.
-    This enforces AGENTS.md non-negotiable 3: no metric without a confidence interval.
+    This enforces docs/SPEC.md non-negotiable 3: no metric without a confidence interval.
     """
 
     name: str

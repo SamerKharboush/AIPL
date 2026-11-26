@@ -5,9 +5,8 @@
 This document states what the platform is, the technology it uses, how it differs from the
 alternatives, and — critically — **how that difference is proven rather than asserted**.
 
-Companion documents: [`blueprint.md`](../blueprint.md) (original vision),
-[`PLAN.md`](PLAN.md) (build order), [`../GLOSSARY.md`](../GLOSSARY.md) (vocabulary),
-[`adr/`](adr/) (decisions).
+Companion documents: [`../GLOSSARY.md`](../GLOSSARY.md) (vocabulary) and
+[`adr/`](adr/) (architecture decisions).
 
 ---
 
@@ -69,6 +68,22 @@ Beating an unreproducible leaderboard entry would prove nothing.
 We expect our audited numbers to be **lower than published leaderboard numbers on some endpoints**.
 The gap is the leakage. We publish the gap. That is a feature of the project, not an embarrassment,
 and the Model Card says so explicitly.
+
+## Non-negotiables
+
+These are the project's reason for existing. A change that weakens one of them is a regression,
+not a tradeoff.
+
+1. **No leaked evaluation.** Every split is audited for structural, scaffold and temporal leakage
+   before any metric is reported. Dedup is stereoisomer- and tautomer-aware, never bare canonical
+   SMILES. See ADR-0001.
+2. **No point prediction without a calibrated confidence.** Every predicted endpoint ships an
+   uncertainty estimate and a conformal interval or set with a stated target coverage.
+3. **No metric without a confidence interval.** Bootstrap CIs on every reported number.
+4. **Every dataset is checksummed and pinned.** A result is tied to a dataset digest, not a
+   dataset name.
+5. **Every run is reproducible.** Seeded, environment-locked, MLflow-tracked, re-runnable from a
+   single command.
 
 ---
 

@@ -1,8 +1,8 @@
 """Evaluation metrics. Each returns a MetricValue with bootstrap CIs.
 
-No metric without a confidence interval (AGENTS.md non-negotiable 3).  Phase 2 per
-PLAN.md.  Every function takes an explicit ``seed`` and ``n_bootstrap``; there is no
-default seed anywhere in this module (AGENTS.md non-negotiable 5).
+No metric without a confidence interval (docs/SPEC.md non-negotiable 3).  Every
+function takes an explicit ``seed`` and ``n_bootstrap``; there is no default seed
+anywhere in this module (docs/SPEC.md non-negotiable 5).
 
 Degenerate input never returns a quiet wrong number.  The behaviour is uniform: a
 degenerate input raises ``ValueError`` naming what was wrong.

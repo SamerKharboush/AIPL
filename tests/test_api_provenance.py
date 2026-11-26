@@ -1,6 +1,6 @@
 """Provenance tests: deterministic bytes, no clock, and a real regeneration round-trip.
 
-PLAN.md's Phase 5 exit test requires that "the report regenerates from its own provenance
+The exit test requires that "the report regenerates from its own provenance
 block".  These tests hold that to its literal meaning: the block is read back out of the
 rendered JSON, a request is rebuilt from it alone, and the second run is compared to the
 first.

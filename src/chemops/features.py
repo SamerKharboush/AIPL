@@ -1,6 +1,6 @@
 """Molecular feature generation: fingerprints and descriptors.
 
-Phase 1 implementation per PLAN.md.
+Phase 1 implementation.
 
 Determinism is the contract: the same input structures must yield byte-identical
 output, and the column order of :func:`maplight_feature_union` is fixed and

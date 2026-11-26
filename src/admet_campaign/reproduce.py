@@ -1,4 +1,4 @@
-"""Exit test for PLAN.md Phase 4: reproduce a campaign from the lockfile.
+"""Exit test: reproduce a campaign from the lockfile.
 
 A digest mismatch is a hard failure, never a tolerance question.  Seeds, split kind and
 model version are provenance too: a record from a different run is not the same record.

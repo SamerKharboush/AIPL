@@ -2,7 +2,7 @@
 
 Every expected number below is derived in a comment so a reviewer can check the arithmetic
 without running anything.  CIs must bracket the point estimate and reproduce under a fixed
-seed (AGENTS.md non-negotiables 3 and 5).
+seed (docs/SPEC.md non-negotiables 3 and 5).
 """
 
 from __future__ import annotations

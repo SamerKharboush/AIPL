@@ -3,7 +3,12 @@
 # against the OpenMP runtime and bookworm-slim does not ship it, so the runtime stage
 # installs libgomp1. Without it `import admet_api` dies with
 # `OSError: libgomp.so.1: cannot open shared object file`.
-# Built and run-verified against Kiri (WSL2) Docker, server 27.5.1: the image serves
+# The PDF renderer uses WeasyPrint, which loads Pango at import time: libpango-1.0-0
+# lays out text, libpangoft2-1.0-0 selects fonts through FreeType/fontconfig,
+# libharfbuzz-subset0 subsets embedded fonts, fontconfig resolves CSS family names and
+# fonts-dejavu-core supplies the actual glyphs. Without them `import weasyprint` dies
+# with `OSError: cannot load library 'libgobject-2.0-0'`.
+# Built and run-verified against Docker server 27.5.1 (WSL2 backend): the image serves
 # /health and completes a screening job end to end.
 FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim AS builder
 
@@ -14,14 +19,17 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 COPY src ./src
 
-# The tracking group is installed in the image (the job layer must log every run), but
-# it is deliberately not a [project] runtime dependency of the library.
-RUN uv sync --frozen --no-dev --group tracking
+# The tracking group is installed in the image (the job layer must log every run) and
+# so is pdf (the report must ship in three formats), but neither is deliberately a
+# [project] runtime dependency of the library.
+RUN uv sync --frozen --no-dev --group tracking --group pdf
 
 FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim AS runtime
 
 RUN apt-get update \
-    && apt-get install --yes --no-install-recommends libgomp1 \
+    && apt-get install --yes --no-install-recommends \
+       libgomp1 libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 \
+       fontconfig fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd --system appuser && useradd --system --gid appuser --home-dir /app appuser \

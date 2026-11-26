@@ -6,7 +6,7 @@ no external tracking server and no network are reachable from this code.  Tracki
 injected explicitly, so library code and its tests are not forced to open an MLflow run.
 
 Every metric is logged with its bootstrap bounds as separate metrics.  A bare value is
-never logged, because a metric without an interval would break AGENTS.md non-negotiable 3.
+never logged, because a metric without an interval would break docs/SPEC.md non-negotiable 3.
 A refusal is logged as its own run with the reason verbatim, never dropped.
 """
 

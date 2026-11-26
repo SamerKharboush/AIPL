@@ -1,7 +1,7 @@
 """Train/validation/test/calibration split generation.
 
-All splits require an explicit seed — no default.  Per AGENTS.md reproducibility
-rule (non-negotiable 5).  Phase 1 implementation per PLAN.md.
+All splits require an explicit seed — no default.  Per docs/SPEC.md non-negotiable 5.
+Phase 1 implementation.
 
 Hard invariants for every split kind:
 

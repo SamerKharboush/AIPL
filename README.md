@@ -9,8 +9,7 @@ data-quality warnings and a prioritized shortlist.
 > **The benchmark campaign has not been run.** No real ADMET endpoint has been benchmarked
 > under this protocol. Every number produced by the current API is a harness output from an
 > explicitly pinned synthetic or local corpus, not validated accuracy. `docs/SPEC.md` §5 is
-> a **capability comparison, not an accuracy result**. See
-> [`.scratch/admet-platform/issues/01-run-the-benchmark-campaign.md`](.scratch/admet-platform/issues/01-run-the-benchmark-campaign.md).
+> a **capability comparison, not an accuracy result**.
 
 There is no accuracy table here on purpose. There is no badge for an unmeasured result.
 
@@ -38,7 +37,11 @@ make up
 That runs `docker compose up --build -d`: API on <http://127.0.0.1:8000>, web dashboard on
 <http://127.0.0.1:8080>, MLflow UI on <http://127.0.0.1:5001>. `./data` and `./mlruns`
 are bind-mounted volumes, so corpora and tracking history survive a restart. `make down`
-stops the stack. Docker builds were not run here: the Docker executable is absent.
+stops the stack. Both images have been built and run end to end: the API serves `/health`,
+a screening job runs to a `report.json`, `report.html` and a real `report.pdf`, nginx
+proxies the API routes, and MLflow writes through the mount. The PDF renderer needs the
+GTK/Pango native libraries, which the API image installs; where they are absent the
+renderer reports itself unavailable with a reason instead of emitting a renamed HTML file.
 
 There is no root `package.json`. The frontend keeps its own `src/admet_web/package.json`,
 and CI runs npm scripts from that directory rather than adding a second package manager root.
@@ -89,13 +92,10 @@ report's own provenance block and compares the regenerated report byte for byte.
 or byte mismatch is a hard failure. The planted out-of-domain UI leg is already covered by
 Phase 5b's `src/admet_web/src/__tests__/outOfDomain.test.tsx`; the script does not duplicate it.
 
-## Documentation and tickets
+## Documentation
 
 - [SPEC.md](docs/SPEC.md) — what we build and why it is defensible
-- [PLAN.md](docs/PLAN.md) — build order and exit tests
 - [ADR-0001](docs/adr/0001-leakage-aware-structure-keys.md) — identity/leakage rules
 - [ADR-0002](docs/adr/0002-model-stack-descriptor-pretrained-plus-tabular.md) — model stack
 - [ADR-0003](docs/adr/0003-uncertainty-ensemble-mc-dropout-plus-conformal.md) — uncertainty
 - [GLOSSARY.md](GLOSSARY.md) — project vocabulary
-- [`.scratch/admet-platform/`](.scratch/admet-platform/) — open tickets and their index,
-  including the unrun benchmark campaign and the PDF backend decision (ticket 04).

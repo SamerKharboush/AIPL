@@ -52,8 +52,8 @@ class _AuditKey:
 class CampaignConfig:
     """Explicit run configuration.  Seed, split kind and model version have no defaults.
 
-    ``lgbm_params`` is equally required (ticket 06): real values come from nested CV,
-    and no shipped config may supply a test-scale capacity silently.  ``seeds`` must
+    ``lgbm_params`` is equally required: real values come from nested CV, and no
+    shipped config may supply a test-scale capacity silently.  ``seeds`` must
     contain at least three entries (ADR-0003).  Real runs keep the MapLight feature
     union and the audit's own ECFP4 counts; small synthetic tests may pass a cheaper
     ``feature_builder`` and fewer bootstrap resamples.

@@ -1,6 +1,6 @@
 """Dataset digest: stable, order-independent content hash.
 
-AGENTS.md non-negotiable 4: every dataset is checksummed and pinned.
+docs/SPEC.md non-negotiable 4: every dataset is checksummed and pinned.
 """
 
 from __future__ import annotations

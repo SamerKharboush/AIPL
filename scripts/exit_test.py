@@ -1,4 +1,4 @@
-"""PLAN.md Phase 5 exit test, as a runnable end-to-end check against a real API.
+"""Runnable end-to-end exit test against a real API.
 
 Two legs, both against a live uvicorn server on 127.0.0.1 started by this script:
 

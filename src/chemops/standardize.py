@@ -1,6 +1,6 @@
 """Validation and standardization of SMILES strings.
 
-Phase 1 implementation per PLAN.md.  Identity rules are governed by ADR-0001.
+Phase 1 implementation.  Identity rules are governed by ADR-0001.
 
 The standardization pipeline is, in order: parse, sanitize, element check,
 fragment resolution (salt/solvate stripping with mixture detection), charge

@@ -2,7 +2,7 @@
 
 Every molecule pair here is **measured, not assumed**.  ``chemops`` builds the structures,
 keys and fingerprints; ``trustbioeval`` only ever sees the resulting keys, arrays, scaffold
-strings and dates (AGENTS.md boundary rule).  The measured values are asserted below so a
+strings and dates (SPEC.md §3 boundary rule).  The measured values are asserted below so a
 future RDKit bump that changes a key or a similarity fails loudly rather than silently
 turning a "planted" leak into a clean split.
 """

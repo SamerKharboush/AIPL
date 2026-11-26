@@ -67,7 +67,7 @@ def evaluate(
     - `leakage_report` has findings at or above `max_severity`.
 
     This refusal is the architectural claim of the platform.  It must be a test, not a
-    convention (PLAN.md Phase 2 exit test).
+    convention (exit test).
 
     Parameters
     ----------
@@ -83,9 +83,9 @@ def evaluate(
         Content hash of the evaluation dataset.
     split_kind : str
         Kind of split (random, scaffold, temporal).  Required: a result without its
-        split kind is not reproducible provenance (AGENTS.md non-negotiable 5).
+        split kind is not reproducible provenance (docs/SPEC.md non-negotiable 5).
     seed : int
-        Random seed.  Required and never defaulted — AGENTS.md non-negotiable 5 and
+        Random seed.  Required and never defaulted — docs/SPEC.md non-negotiable 5 and
         ADR-0003 both forbid an implicit seed.
     model_version : str
         Version identifier for the model.  Required for provenance.
@@ -212,7 +212,7 @@ def _coverage_metrics(
 
     Coverage is the mean of a 0/1 indicator (was the true label in the conformal set?),
     so it bootstraps directly and every figure carries a real confidence interval, per
-    AGENTS.md non-negotiable 3.
+    docs/SPEC.md non-negotiable 3.
 
     Per-class coverage is reported as a **separate metric per class**, never collapsed
     into a range.  ADR-0003 chose Mondrian conformal precisely because marginal coverage

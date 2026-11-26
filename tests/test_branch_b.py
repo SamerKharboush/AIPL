@@ -46,8 +46,10 @@ def _split(
 
 
 class TestCapacityIsExplicit:
-    def test_missing_capacity_is_an_error_naming_the_ticket(self) -> None:
-        with pytest.raises(ValueError, match="ticket 06") as caught:
+    def test_missing_capacity_is_an_error_naming_the_required_values(self) -> None:
+        with pytest.raises(
+            ValueError, match="n_estimators and num_leaves have no default"
+        ) as caught:
             LightGBMPredictor(_BIN, seed=1)
         assert "nested_cv" in str(caught.value)
         assert "no default" in str(caught.value)

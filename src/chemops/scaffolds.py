@@ -1,6 +1,6 @@
 """Bemis-Murcko scaffold extraction.
 
-Phase 1 implementation per PLAN.md.
+Phase 1 implementation.
 """
 
 from __future__ import annotations

@@ -13,7 +13,7 @@ import io
 from typing import TYPE_CHECKING, Any, Literal
 
 from fastapi import FastAPI, HTTPException, status
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from admet_api.features import LibraryFeatureCache
@@ -377,6 +377,21 @@ def create_app() -> FastAPI:
     async def report_html(job_id: str) -> HTMLResponse:
         result, _ = _ready_report(job_id)
         return HTMLResponse(get_renderer("html").render(result))
+
+    @app.get("/jobs/{job_id}/report.pdf")
+    async def report_pdf(job_id: str) -> Response:
+        result, _ = _ready_report(job_id)
+        renderer = get_renderer("pdf")
+        if not renderer.is_available():
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={
+                    "code": "unavailable_renderer",
+                    "renderer": "pdf",
+                    "reason": renderer.unavailable_reason(),
+                },
+            )
+        return Response(content=renderer.render_bytes(result), media_type="application/pdf")
 
     return app
 

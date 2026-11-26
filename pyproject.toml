@@ -35,6 +35,8 @@ dev = [
     "mypy>=1.10",
     "hypothesis>=6.100",
     "httpx>=0.27",
+    # Text extraction for the real-PDF test: PDF text is glyph-coded, not plain bytes.
+    "pypdf>=7.2",
 ]
 tracking = [
     "mlflow==3.18.0",
@@ -44,6 +46,11 @@ tracking = [
 # tracking: screening does not read a .dvc pointer.
 data = [
     "dvc==3.67.1",
+]
+# PDF rendering needs native GTK/Pango/Cairo libraries at import time. Optional, like
+# tracking and data: a plain install must keep working where those libraries are absent.
+pdf = [
+    "weasyprint==70.0",
 ]
 
 [tool.ruff]

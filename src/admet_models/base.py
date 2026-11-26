@@ -34,7 +34,7 @@ class Predictor(ABC):
 
         ``calibration_features``/``calibration_labels`` are the dedicated calibration
         split (``chemops.splits`` ``Split.calibration``) that training never saw.
-        Branch B **requires** them (AGENTS.md non-negotiable 2); a branch that does not
+        Branch B **requires** them (docs/SPEC.md non-negotiable 2); a branch that does not
         need them may ignore them.
         """
         ...
@@ -54,7 +54,7 @@ class Predictor(ABC):
     ) -> list[Prediction]:
         """Predict with calibrated uncertainty and conformal intervals/sets.
 
-        Per AGENTS.md non-negotiable 2.
+        Per docs/SPEC.md non-negotiable 2.
         """
         ...
 

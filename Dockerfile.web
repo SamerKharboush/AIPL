@@ -1,5 +1,5 @@
 # Multi-stage static bundle: Vite builds, nginx serves and proxies API routes.
-# Built and run-verified against Kiri (WSL2) Docker, server 27.5.1: nginx serves the
+# Built and run-verified against Docker server 27.5.1 (WSL2 backend): nginx serves the
 # dashboard and proxies /health through to the api service. The bundle hash matches a
 # host `npm run build` byte for byte, so the image is reproducible from package-lock.json.
 FROM node:20-alpine AS builder

@@ -34,7 +34,7 @@ class Endpoint:
 class Prediction:
     """A single prediction with calibrated uncertainty.
 
-    Per AGENTS.md non-negotiable 2: every predicted endpoint ships an uncertainty estimate
+    Per docs/SPEC.md non-negotiable 2: every predicted endpoint ships an uncertainty estimate
     and a conformal interval or set with a stated target coverage.
     """
 

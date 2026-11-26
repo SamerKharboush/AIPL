@@ -1,6 +1,6 @@
 """Risk-coverage curves for selective screening.
 
-Phase 2 per PLAN.md.  SPEC.md §5 makes this a user-facing product feature: a chemist
+Phase 2.  SPEC.md §5 makes this a user-facing product feature: a chemist
 picks a coverage and sees the error they are accepting.
 """
 
@@ -90,7 +90,7 @@ def error_at_coverage(
     was built from — to get a real bootstrap CI: rows are resampled, the curve is rebuilt
     from the resampled errors and the caller's confidences, and the interpolated error is
     recomputed.  Omitting ``errors`` raises ``ValueError``: a metric without a CI must be
-    unrepresentable (AGENTS.md non-negotiable 3), not defaulted.
+    unrepresentable (docs/SPEC.md non-negotiable 3), not defaulted.
     """
     if not 0.0 <= coverage <= 1.0:
         raise ValueError(f"coverage must be in [0, 1], got {coverage}")
@@ -103,7 +103,7 @@ def error_at_coverage(
     if errors is None:
         raise ValueError(
             "error_at_coverage needs the per-row errors to bootstrap a CI; "
-            "pass errors=... (AGENTS.md non-negotiable 3: no metric without a CI)"
+            "pass errors=... (docs/SPEC.md non-negotiable 3: no metric without a CI)"
         )
     e = np.asarray(errors, dtype=np.float64)
     if e.ndim != 1:

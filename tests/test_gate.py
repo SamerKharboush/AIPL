@@ -1,6 +1,6 @@
 """The most important test file: the gate's refusal logic.
 
-Per PLAN.md Phase 2 exit test: evaluate() refuses when leakage is present.
+Per the exit test: evaluate() refuses when leakage is present.
 """
 
 import numpy as np
@@ -316,7 +316,7 @@ class TestCoverageMetricsAreRealIntervals:
     ci_low/ci_high were the min and max across classes, with n_bootstrap=0.  That passed
     the name check above while defeating the point of the type: MetricValue requires CI
     bounds precisely so that a metric without a confidence interval is unrepresentable
-    (AGENTS.md non-negotiable 3), and a descriptive range smuggled through those fields
+    (docs/SPEC.md non-negotiable 3), and a descriptive range smuggled through those fields
     is worse than a missing one.  It also hid *which* class under-covered, which is the
     whole reason ADR-0003 chose Mondrian over marginal conformal.
     """

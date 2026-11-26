@@ -98,7 +98,7 @@ def require_tracking() -> None:
         import mlflow  # noqa: F401
     except ImportError as exc:  # pragma: no cover - exercised via a patched import
         raise TrackingUnavailableError(
-            "admet_api requires MLflow on the serving path (AGENTS.md non-negotiable 5: "
+            "admet_api requires MLflow on the serving path (docs/SPEC.md non-negotiable 5: "
             "every run is MLflow-tracked), but importing mlflow failed. Install the "
             "tracking group: `uv sync --group tracking`."
         ) from exc

@@ -1,13 +1,13 @@
-"""Screening Report renderers: JSON and self-contained HTML, plus a PDF placeholder.
+"""Screening Report renderers: JSON, self-contained HTML and WeasyPrint PDF.
 
-Both renderers emit the research-screening statement and the not-yet-benchmarked statement
+All three emit the research-screening statement and the not-yet-benchmarked statement
 from module constants.  Neither statement is a parameter, config field or template
 variable, and no renderer can suppress them.
 
-PDF is a registered-but-unavailable renderer, following ``admet_models.branch_a``: it
-states that a PDF backend (WeasyPrint or ReportLab) is an unapproved dependency pending
-human review.  HTML has an ``@media print`` stylesheet, so a browser can make a faithful
-PDF today; the choice of a native backend is left to the human.
+The PDF renderer converts the HTML this module already produces, so the print stylesheet
+is the single source of layout truth.  WeasyPrint loads native Pango libraries at import
+time; where they are missing, the renderer is honestly unavailable with a reason rather
+than silently substituted.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ from __future__ import annotations
 import html
 import json
 from abc import ABC, abstractmethod
+from importlib import import_module
 from typing import TYPE_CHECKING, Any
 
 from admet_api.prioritize import ConformalEvidence
@@ -42,9 +43,27 @@ STATUS_BANNERS: tuple[str, ...] = (
     "Published leaderboard numbers are not cited, so no delta is computed.",
 )
 _PDF_MISSING = (
-    "PDF backend (WeasyPrint or ReportLab) is an unapproved dependency pending human "
-    "review; use the self-contained HTML renderer with a browser's print-to-PDF instead"
+    "PDF backend WeasyPrint is unavailable; use the self-contained HTML renderer with a "
+    "browser's print-to-PDF instead"
 )
+
+
+def _weasyprint_failure() -> str | None:
+    """Probe the import, which is where WeasyPrint's native libraries fail to load."""
+    try:
+        import_module("weasyprint")
+    except ImportError as exc:
+        return (
+            f"PDF backend WeasyPrint is not installed ({exc}); use the self-contained "
+            "HTML renderer with a browser's print-to-PDF instead"
+        )
+    except OSError as exc:
+        return (
+            "PDF backend WeasyPrint cannot load its GTK/Pango native libraries "
+            f"({exc}); the Docker image has them. Use the self-contained HTML renderer "
+            "with a browser's print-to-PDF instead"
+        )
+    return None
 
 
 def _prediction_dict(endpoint: str, prediction: Any, target_coverage: float) -> dict[str, Any]:
@@ -75,6 +94,12 @@ def report_dict(result: ScreeningResult) -> dict[str, Any]:
                 ],
             }
         )
+    unavailable = [
+        {"name": "BranchAPredictor", "reason": BranchAPredictor.unavailable_reason()},
+        {"name": "BranchCPredictor", "reason": BranchCPredictor.unavailable_reason()},
+    ]
+    if not PDFRenderer.is_available():
+        unavailable.append({"name": "PDFRenderer", "reason": PDFRenderer.unavailable_reason()})
     return {
         "schema_version": "screening-report-1.0",
         "status": "harness_output_not_a_benchmark_result",
@@ -98,11 +123,7 @@ def report_dict(result: ScreeningResult) -> dict[str, Any]:
         "compounds": compounds,
         "liability_flags": [flag.to_dict() for flag in result.liability_flags],
         "shortlist": result.shortlist.to_dict(),
-        "unavailable_branches": [
-            {"name": "BranchAPredictor", "reason": BranchAPredictor.unavailable_reason()},
-            {"name": "BranchCPredictor", "reason": BranchCPredictor.unavailable_reason()},
-            {"name": "PDFRenderer", "reason": _PDF_MISSING},
-        ],
+        "unavailable_branches": unavailable,
         "refusals": [],
     }
 
@@ -304,6 +325,10 @@ class ReportRenderer(ABC):
     def render(self, result: ScreeningResult) -> str:
         """Render the report to text."""
 
+    def render_bytes(self, result: ScreeningResult) -> bytes:
+        """Render the report to bytes; text renderers cannot satisfy this contract."""
+        raise NotImplementedError(f"{type(self).__name__} renders text, not bytes")
+
 
 class JSONRenderer(ReportRenderer):
     name = "json"
@@ -320,20 +345,29 @@ class HTMLRenderer(ReportRenderer):
 
 
 class PDFRenderer(ReportRenderer):
-    """Registered but unavailable.  Never a renamed HTML file."""
+    """WeasyPrint rendering of the same HTML report.  Binary output, never renamed HTML."""
 
     name = "pdf"
 
     @classmethod
     def is_available(cls) -> bool:
-        return False
+        return _weasyprint_failure() is None
 
     @classmethod
     def unavailable_reason(cls) -> str:
-        return _PDF_MISSING
+        return _weasyprint_failure() or _PDF_MISSING
 
     def render(self, result: ScreeningResult) -> str:
-        raise NotImplementedError(_PDF_MISSING)
+        """PDF is not a text renderer; this path must never hand bytes to a text caller."""
+        raise NotImplementedError("PDF is binary; use render_bytes instead")
+
+    def render_bytes(self, result: ScreeningResult) -> bytes:
+        failure = _weasyprint_failure()
+        if failure is not None:
+            raise NotImplementedError(failure)
+        from weasyprint import HTML
+
+        return bytes(HTML(string=render_html(result)).write_pdf())
 
 
 _RENDERERS: dict[str, ReportRenderer] = {

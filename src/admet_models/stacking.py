@@ -82,7 +82,7 @@ class StackedPredictor:
         The endpoint being predicted (selects the scoring function).
     seed
         **Required.**  Master seed for the OOF folds and the nested-CV runner.  No
-        default (AGENTS.md non-negotiable 5).
+        default (docs/SPEC.md non-negotiable 5).
     n_oof_folds
         Folds used to produce the out-of-fold matrix the meta-learner trains on.
     """

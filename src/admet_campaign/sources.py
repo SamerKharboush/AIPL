@@ -5,7 +5,7 @@
 same style as ``admet_models.branch_a``: each names exactly what is missing instead of
 approximating a download.  No source here fetches from the network.
 
-Digest pinning is the point (AGENTS.md non-negotiable 4).  A pinned source refuses a
+Digest pinning is the point (docs/SPEC.md non-negotiable 4).  A pinned source refuses a
 changed corpus; it never warns and carries on.
 """
 

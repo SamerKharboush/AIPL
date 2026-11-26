@@ -1,7 +1,7 @@
-"""End-to-end Phase 3 wiring test — the honest version of PLAN.md's exit test.
+"""End-to-end Phase 3 wiring test — the honest version of the exit test.
 
-PLAN.md's exit test requires >=3 TDC endpoints and a published baseline comparison.
-**The TDC-endpoint comparison is Phase 4 and awaits data; it is not performed here.**
+The exit test requires >=3 TDC endpoints and a published baseline comparison.
+**The TDC-endpoint comparison awaits data; it is not performed here.**
 This module builds the part that needs no data: a full run on synthetic data with known
 structure — fit, calibrate on a held-out calibration split, predict with uncertainty,
 audit the split, call ``trustbioeval.gate.evaluate`` — and asserts a populated

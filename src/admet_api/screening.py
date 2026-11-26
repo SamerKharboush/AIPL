@@ -134,8 +134,8 @@ class EndpointSpec:
 class ScreeningRequest:
     """A fully explicit screening submission.  Seed and all model fields are required.
 
-    ``lgbm_params`` is required with the capacity values (ticket 06); no layer supplies a
-    hand-chosen fallback.
+    ``lgbm_params`` is required with the capacity values chosen by nested CV; no layer
+    supplies a hand-chosen fallback.
     """
 
     library_smiles: tuple[str, ...]

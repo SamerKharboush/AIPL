@@ -1,4 +1,4 @@
-"""FastAPI surface tests, including PLAN.md's Phase 5 exit test.
+"""FastAPI surface tests, including the end-to-end exit test.
 
 The exit test is run here for real rather than described: a CSV goes in through
 ``/libraries``, a job is submitted and polled to completion, and a complete Screening
@@ -15,7 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from admet_api.app import MAX_LIBRARY_ROWS, ScreeningJobRequest, create_app
-from admet_api.screening_report import NOT_BENCHMARKED_STATEMENT, RESEARCH_STATEMENT
+from admet_api.screening_report import NOT_BENCHMARKED_STATEMENT, RESEARCH_STATEMENT, PDFRenderer
 from admet_models.types import TaskType
 from tests.fixtures.lgbm_params import TEST_SCALE_LGBM_PARAMS
 from tests.fixtures.synthetic_screening import (
@@ -169,7 +169,7 @@ class TestLibraryUpload:
 
 class TestTheRequestContractHasNoHiddenDefaults:
     def test_the_seed_has_no_default(self) -> None:
-        """AGENTS.md non-negotiable 5.  A defaulted seed would make a run unreproducible."""
+        """docs/SPEC.md non-negotiable 5.  A defaulted seed would make a run unreproducible."""
         assert ScreeningJobRequest.model_fields["seed"].is_required()
 
     @pytest.mark.parametrize(
@@ -287,7 +287,7 @@ def planted_run(tmp_path_factory: pytest.TempPathFactory) -> Iterator[dict[str, 
 
 
 class TestTheExitTest:
-    """PLAN.md Phase 5: a CSV in, a complete Screening Report out, the OOD row flagged."""
+    """A CSV in, a complete Screening Report out, the OOD row flagged."""
 
     def test_a_csv_goes_in_and_a_complete_report_comes_out(
         self, planted_run: dict[str, Any]
@@ -345,6 +345,28 @@ class TestTheExitTest:
         assert NOT_BENCHMARKED_STATEMENT in response.text
         assert "@media print" in response.text
 
+    def test_a_pdf_report_from_a_missing_backend_is_a_stated_503(
+        self, planted_run: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Never a 200 with a non-PDF body, and never a bare 500."""
+        reason = "PDF backend WeasyPrint cannot load its GTK/Pango native libraries"
+        monkeypatch.setattr(PDFRenderer, "is_available", classmethod(lambda cls: False))
+        monkeypatch.setattr(PDFRenderer, "unavailable_reason", classmethod(lambda cls: reason))
+        response = planted_run["client"].get(f"/jobs/{planted_run['job_id']}/report.pdf")
+        assert response.status_code == 503
+        assert not response.headers["content-type"].startswith("application/pdf")
+        detail = response.json()["detail"]
+        assert detail["code"] == "unavailable_renderer"
+        assert detail["renderer"] == "pdf"
+        assert detail["reason"] == reason
+
+    @pytest.mark.skipif(not PDFRenderer.is_available(), reason=PDFRenderer.unavailable_reason())
+    def test_the_pdf_report_route_serves_pdf_bytes(self, planted_run: dict[str, Any]) -> None:
+        response = planted_run["client"].get(f"/jobs/{planted_run['job_id']}/report.pdf")
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("application/pdf")
+        assert response.content.startswith(b"%PDF-")
+
     def test_every_prediction_in_the_report_has_its_confidence(
         self, planted_run: dict[str, Any]
     ) -> None:
@@ -373,10 +395,14 @@ class TestTheExitTest:
         early = client.get(f"/jobs/{job_id}/report.json")
         if early.status_code != 200:
             assert early.status_code == 409
+        early_pdf = client.get(f"/jobs/{job_id}/report.pdf")
+        if early_pdf.status_code != 200:
+            assert early_pdf.status_code == 409
         _await_job(client, job_id)
 
     def test_an_unknown_job_id_is_a_404(self, client: TestClient) -> None:
         assert client.get("/jobs/does-not-exist").status_code == 404
+        assert client.get("/jobs/does-not-exist/report.pdf").status_code == 404
 
 
 class TestProvenanceTravelsWithEveryResponse:

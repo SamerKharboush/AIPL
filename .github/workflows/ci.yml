@@ -92,22 +92,22 @@ jobs:
       - run: uv sync --all-groups
       - run: uv run pytest -m slow
 
-  data-versioning:
-    # A tracked corpus drifting from its .dvc pointer must fail the build. The remote is
-    # a local directory: no dvc push, no remote host, no secret and no upload.
-    #
-    # Two steps on purpose.  `dvc status` prints what drifted but exits 0 even when it
-    # found changes, so on its own it can never fail a build; `--quiet` prints nothing
-    # but exits 1 when there are changes.  Running both gives a readable log line and a
-    # non-zero exit.  Verified locally: appending a row to the tracked CSV leaves
-    # `dvc status` at exit 0 and takes `dvc status --quiet` to exit 1.
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-      - run: uv sync --group data
-      - run: uv run dvc status
-      - run: uv run dvc status --quiet
+  # There is deliberately no DVC drift job here, and the reason is worth recording so
+  # nobody adds one back believing it works.
+  #
+  # A `dvc status` job was added and then removed, because it cannot work on a CI runner.
+  # `data/raw` is a DVC output and is therefore git-ignored (see the DVC-generated
+  # `data/.gitignore`), so a fresh clone does not contain it. `.dvc/cache` and
+  # `.dvc/remote` are git-ignored too, so nothing on the runner can restore it. With the
+  # output absent, `dvc status` reports `deleted: data/raw` and `dvc status --quiet` exits
+  # 1 — measured, not assumed — so the job failed on every run and could not tell a
+  # drifted corpus from one that was never materialised. A check that always fails is no
+  # more useful than one that can never fail.
+  #
+  # Drift detection needs a remote the runner can actually reach. Until that exists, the
+  # content-level guarantee is what CI enforces: every result is tied to a
+  # `dataset_digest` (see the Non-negotiables in docs/SPEC.md), `LocalCsvSource` refuses a
+  # corpus whose digest does not match its pin, and
+  # tests/test_dvc_hash_complementarity.py pins the property that the byte hash and the
+  # content digest catch different kinds of change. `dvc status` remains a local
+  # pre-push check, where the cache does exist.

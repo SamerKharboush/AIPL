@@ -1,6 +1,6 @@
 """Bootstrap confidence intervals.
 
-AGENTS.md non-negotiable 3: no metric without a confidence interval.
+docs/SPEC.md non-negotiable 3: no metric without a confidence interval.
 """
 
 from __future__ import annotations

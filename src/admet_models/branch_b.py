@@ -15,7 +15,7 @@ faithful analogue, not a substitute.  MC dropout arrives with Branch A; this doc
 does not claim to implement it.
 
 Calibration is mandatory: ``fit`` refuses without a dedicated calibration split that
-training never saw (AGENTS.md non-negotiable 2; ADR-0003 §Decision 2).
+training never saw (docs/SPEC.md non-negotiable 2; ADR-0003 §Decision 2).
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ _AD_PERCENTILE = 95.0
 
 _REQUIRED_CAPACITY = ("n_estimators", "num_leaves")
 _NO_CAPACITY_DEFAULT = (
-    "ticket 06: n_estimators and num_leaves have no default. Real values must be "
+    "n_estimators and num_leaves have no default. Real values must be "
     "chosen by trustbioeval.nested_cv on real data, not by hand; test-scale values "
     "belong in tests (TEST_SCALE_LGBM_PARAMS), never in shipped code. Pass "
     "lgbm_params explicitly."
@@ -82,7 +82,7 @@ class LightGBMPredictor(Predictor):
         ``endpoint.task_type``.
     seed
         **Required.**  The master seed; every member's seed and the conformal/AD
-        calibration derive from it.  No default (AGENTS.md non-negotiable 5).
+        calibration derive from it.  No default (docs/SPEC.md non-negotiable 5).
     n_members
         Ensemble size for the uncertainty estimate (ADR-0003's "5 members").
     alpha
@@ -144,7 +144,7 @@ class LightGBMPredictor(Predictor):
         ``calibration_features``/``calibration_labels`` are the dedicated calibration
         split (``chemops.splits`` ``Split.calibration``) that training never saw.  They
         are **required**: a prediction without a calibrated confidence is not shippable
-        (AGENTS.md non-negotiable 2), so ``fit`` refuses rather than emitting ``None``.
+        (docs/SPEC.md non-negotiable 2), so ``fit`` refuses rather than emitting ``None``.
 
         The ensemble members are fitted on bootstrap resamples of ``features`` with
         distinct per-member seeds derived from ``seed``; the spread of their predictions
@@ -160,7 +160,7 @@ class LightGBMPredictor(Predictor):
             raise ValueError(
                 "LightGBMPredictor.fit requires a dedicated calibration split "
                 "(calibration_features/calibration_labels) that training never saw; "
-                "ADR-0003 §Decision 2 and AGENTS.md non-negotiable 2 forbid a prediction "
+                "ADR-0003 §Decision 2 and docs/SPEC.md non-negotiable 2 forbid a prediction "
                 "without a calibrated confidence"
             )
         xc = np.asarray(calibration_features, dtype=np.float64)
@@ -236,7 +236,7 @@ class LightGBMPredictor(Predictor):
 
     def _base_params(self) -> dict[str, Any]:
         # verbose/n_jobs are hygiene, not modelling choices: silence the learner and keep
-        # one thread per member. Capacity is caller-supplied (ticket 06); no fallback.
+        # one thread per member. Capacity is caller-supplied from nested CV; no fallback.
         params: dict[str, Any] = {"verbose": -1, "n_jobs": 1}
         params.update(self._lgbm_params)
         return params

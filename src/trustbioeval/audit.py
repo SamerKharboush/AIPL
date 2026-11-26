@@ -1,8 +1,8 @@
 """Leakage audit: checks for structural, near-duplicate, scaffold, and temporal leakage.
 
-Per ADR-0001 and PLAN.md Phase 2.  No chemistry happens here: this module receives key
+Per ADR-0001.  No chemistry happens here: this module receives key
 objects satisfying :class:`_HasStructureKey`, count-fingerprint arrays, scaffold strings
-and dates, and never parses a molecule (AGENTS.md boundary rule).
+and dates, and never parses a molecule (SPEC.md §3 boundary rule).
 
 Every check whose inputs were not supplied emits an ``INFO`` finding of kind
 ``"<check>_not_run"``, so a report can always distinguish "checked and clean" from
@@ -45,7 +45,7 @@ _EXACT_BATCH = 2_000
 class _HasStructureKey(Protocol):
     """Structural type for objects with a Structure Key.
 
-    trustbioeval must not import chemops (AGENTS.md boundary rule).
+    trustbioeval must not import chemops (SPEC.md §3 boundary rule).
     It receives key objects that satisfy this protocol.
     """
 

@@ -135,7 +135,7 @@ class TestRejectedRowsAreReportedNotDropped:
 
 class TestTheCacheDoesNoChemistryItself:
     def test_every_chemical_operation_is_an_injected_callable(self) -> None:
-        """AGENTS.md: chemistry never happens outside ``chemops``.
+        """SPEC.md §3: chemistry never happens outside ``chemops``.
 
         Replacing all three injected callables must leave the cache with nothing chemical
         of its own to do; if it reached into RDKit directly, these stand-ins could not

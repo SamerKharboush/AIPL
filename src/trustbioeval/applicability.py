@@ -1,7 +1,7 @@
 """kNN Applicability Domain in embedding space.
 
 Per ADR-0003 §Decision 3: explicit AD flags compounds where conformal guarantee is weakened.
-Phase 2 per PLAN.md.  Metric: Euclidean (L2) distance in the supplied embedding space.
+Phase 2.  Metric: Euclidean (L2) distance in the supplied embedding space.
 """
 
 from __future__ import annotations

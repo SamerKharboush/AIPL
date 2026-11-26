@@ -2,7 +2,7 @@
 
 ``mlflow`` sits in the ``tracking`` dependency group, not in ``[project] dependencies``,
 so the four library packages stay importable without a tracking stack (SPEC.md §3).  The
-serving path is the opposite case: AGENTS.md non-negotiable 5 requires every run to be
+serving path is the opposite case: docs/SPEC.md non-negotiable 5 requires every run to be
 MLflow-tracked, and ``Dockerfile.api`` installs the group for that reason.
 
 Without the guard these tests cover, a plain ``uv sync`` plus ``uvicorn`` starts cleanly
