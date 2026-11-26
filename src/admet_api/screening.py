@@ -58,6 +58,7 @@ if TYPE_CHECKING:
 
     from admet_api.features import LibraryFeatures
     from admet_api.prioritize import PrioritizedShortlist
+    from admet_campaign.tracking import CampaignTracker
     from trustbioeval.types import DatasetDigest
 
 MIN_BOOTSTRAP = 40
@@ -366,8 +367,17 @@ def _fit_serving_predictor(
     }
 
 
-def run_screening(request: ScreeningRequest, cache: LibraryFeatureCache) -> ScreeningResult:
-    """Run every requested endpoint over one cached library and assemble the report data."""
+def run_screening(
+    request: ScreeningRequest,
+    cache: LibraryFeatureCache,
+    *,
+    tracker: CampaignTracker | None = None,
+) -> ScreeningResult:
+    """Run every requested endpoint over one cached library and assemble the report data.
+
+    ``tracker`` is the MLflow boundary; the API's job layer always injects it, while
+    direct callers can stay tracker-free.  No tracking call enters the numeric packages.
+    """
     for spec in request.endpoints:
         _check_branch(spec)
     envelope = cache.prepare(request.library_smiles, request.library_digest)
@@ -392,7 +402,7 @@ def run_screening(request: ScreeningRequest, cache: LibraryFeatureCache) -> Scre
             raise UnavailableEndpointError(spec.name, source.unavailable_reason())
         corpus = source.fetch()
         try:
-            record = run_endpoint(corpus, config=config, seed=request.seed)
+            record = run_endpoint(corpus, config=config, seed=request.seed, tracker=tracker)
         except LeakageAuditError as exc:
             report = _refusal_report(corpus, config=config, seed=request.seed)
             raise ScreeningLeakageRefusalError(

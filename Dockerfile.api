@@ -1,0 +1,34 @@
+# Multi-stage, frozen-lock API image. RDKit and LightGBM come from the manylinux wheels
+# already pinned in uv.lock; no compile step or extra system package is needed for them.
+# UNVERIFIED: Docker is not available on the machine where this file was written.
+FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim AS builder
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy
+WORKDIR /app
+
+COPY pyproject.toml uv.lock ./
+COPY src ./src
+
+# The tracking group is installed in the image (the job layer must log every run), but
+# it is deliberately not a [project] runtime dependency of the library.
+RUN uv sync --frozen --no-dev --group tracking
+
+FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim AS runtime
+
+RUN groupadd --system appuser && useradd --system --gid appuser --home-dir /app appuser \
+    && mkdir -p /app/mlruns /app/data/raw && chown -R appuser:appuser /app
+
+COPY --from=builder --chown=appuser:appuser /app/.venv /app/.venv
+COPY --chown=appuser:appuser pyproject.toml uv.lock ./
+COPY --chown=appuser:appuser src ./src
+
+ENV PATH="/app/.venv/bin:$PATH" \
+    PYTHONPATH=/app/src \
+    PYTHONDONTWRITEBYTECODE=1 \
+    ADMET_MLFLOW_DIR=/app/mlruns
+
+USER appuser
+WORKDIR /app
+EXPOSE 8000
+CMD ["uvicorn", "admet_api.app:app", "--host", "0.0.0.0", "--port", "8000"]

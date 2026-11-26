@@ -35,6 +35,7 @@ if TYPE_CHECKING:
 
     from numpy.typing import NDArray
 
+    from admet_campaign.tracking import CampaignTracker
     from chemops.types import Split, StandardizedStructure
     from trustbioeval.types import DatasetDigest
 
@@ -219,11 +220,18 @@ def _make_split(
     raise ValueError(f"unsupported split kind: {config.split_kind!r}")
 
 
-def run_endpoint(corpus: CorpusRecord, *, config: CampaignConfig, seed: int) -> EndpointRecord:
+def run_endpoint(
+    corpus: CorpusRecord,
+    *,
+    config: CampaignConfig,
+    seed: int,
+    tracker: CampaignTracker | None = None,
+) -> EndpointRecord:
     """Run one endpoint for one seed through the whole audited path.
 
     Raises ``LeakageAuditError`` (from the gate) on a dirty split.  The caller decides
     whether to record that refusal; this function never turns a refusal into a result.
+    ``tracker`` is injected at this boundary so the numeric packages stay free of MLflow.
     """
     structures, rejections = _standardize_rows(corpus.rows)
     if rejections:
@@ -323,7 +331,7 @@ def run_endpoint(corpus: CorpusRecord, *, config: CampaignConfig, seed: int) -> 
         n_bootstrap=config.n_bootstrap,
         **gate_inputs,
     )
-    return EndpointRecord(
+    record = EndpointRecord(
         endpoint_name=corpus.endpoint_name,
         task=task,
         split_kind=config.split_kind.value,
@@ -333,10 +341,22 @@ def run_endpoint(corpus: CorpusRecord, *, config: CampaignConfig, seed: int) -> 
         branch_artifact_version=model.model_version,
         result=result,
     )
+    if tracker is not None:
+        tracker.record(record, config=config)
+    return record
 
 
-def run_campaign(sources: Sequence[DatasetSource], *, config: CampaignConfig) -> CampaignResult:
-    """Run every available source for every seed.  A refusal is reported, never dropped."""
+def run_campaign(
+    sources: Sequence[DatasetSource],
+    *,
+    config: CampaignConfig,
+    tracker: CampaignTracker | None = None,
+) -> CampaignResult:
+    """Run every available source for every seed.  A refusal is reported, never dropped.
+
+    A caller that wants MLflow provenance passes :class:`MLflowCampaignTracker` here;
+    the campaign's own result never depends on tracking being available.
+    """
     records: list[EndpointRecord] = []
     refusals: list[RefusalRecord] = []
     unavailable: list[UnavailableSource] = []
@@ -350,19 +370,20 @@ def run_campaign(sources: Sequence[DatasetSource], *, config: CampaignConfig) ->
         corpus = source.fetch()
         for seed in config.seeds:
             try:
-                records.append(run_endpoint(corpus, config=config, seed=seed))
+                records.append(run_endpoint(corpus, config=config, seed=seed, tracker=tracker))
             except LeakageAuditError as exc:
-                refusals.append(
-                    RefusalRecord(
-                        endpoint_name=corpus.endpoint_name,
-                        task=corpus.task_type.value,
-                        split_kind=config.split_kind.value,
-                        seed=seed,
-                        model_version=config.model_version,
-                        digest=corpus.digest,
-                        reason=str(exc),
-                    )
+                refusal = RefusalRecord(
+                    endpoint_name=corpus.endpoint_name,
+                    task=corpus.task_type.value,
+                    split_kind=config.split_kind.value,
+                    seed=seed,
+                    model_version=config.model_version,
+                    digest=corpus.digest,
+                    reason=str(exc),
                 )
+                refusals.append(refusal)
+                if tracker is not None:
+                    tracker.refusal(refusal, config=config)
     return CampaignResult(
         records=tuple(records),
         refusals=tuple(refusals),

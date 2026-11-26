@@ -1,0 +1,51 @@
+name: admet-platform
+
+# Every published port binds to 127.0.0.1, not to every interface.
+#
+# This is a local bring-up and the API's auth is an explicit stub (`/health` reports
+# "stub_only_unimplemented"), so a bare "8000:8000" would let anyone who can reach this
+# host POST a compound library and read back the Screening Reports.  The libraries are
+# the user's own proprietary chemistry, so the default has to be closed.  A deployment
+# that genuinely wants network exposure overrides these and adds real authentication
+# first.
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      ADMET_MLFLOW_DIR: /app/mlruns
+    volumes:
+      - ./data:/app/data
+      - ./mlruns:/app/mlruns
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:8080:80"
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.18.0
+    command:
+      - mlflow
+      - ui
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+      - --backend-store-uri
+      - file:///mlruns
+    environment:
+      MLFLOW_ALLOW_FILE_STORE: "true"
+      MLFLOW_ENABLE_ANALYTICS_OPT_OUT: "true"
+    volumes:
+      - ./mlruns:/mlruns
+    ports:
+      - "127.0.0.1:5001:5000"

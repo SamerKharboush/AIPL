@@ -26,9 +26,9 @@ from admet_api.screening import (
     _branch_class,
     branch_unavailable_reason,
     derive_job_id,
-    run_screening,
 )
 from admet_api.screening_report import get_renderer, report_dict
+from admet_api.tracking import require_tracking, tracked_screening
 from admet_models.types import TaskType
 from chemops.types import SplitKind
 from trustbioeval.digest import dataset_digest
@@ -205,11 +205,14 @@ def _request_provenance(
 
 def create_app() -> FastAPI:
     """Build an app with its own cache, library store and in-process job queue."""
+    # Refuse to start rather than fail every job later with a ModuleNotFoundError; see
+    # admet_api.tracking.require_tracking for why tracking is mandatory here.
+    require_tracking()
     app = FastAPI(title="ADMET screening API", version=API_VERSION)
     cache = LibraryFeatureCache()
     libraries = LibraryStore()
     queue = JobQueue(
-        runner=lambda request: run_screening(request, cache),
+        runner=lambda request: tracked_screening(request, cache),
         max_workers=2,
     )
     app.state.cache = cache
