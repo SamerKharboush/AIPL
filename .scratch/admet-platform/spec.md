@@ -21,12 +21,12 @@ difference between a platform that *can* report trustworthy numbers and one that
 | 06 | Branch B default hyperparameters are test-scale | the §1.2 accuracy target |
 | 07 | ASAP/OpenADMET temporal blind source has no implementation | SPEC.md §4 Benchmarks |
 | 08 | ONNX / torch.compile export per endpoint | SPEC.md §4 Export, throughput |
-| 09 | Docker images have never been built | one-command bring-up |
 
 ## Closed
 
 | # | Ticket | Closed by |
 | --- | --- | --- |
+| 09 | Docker images have never been built | both images built and run-verified on Kiri (WSL2) Docker; two run-time defects fixed |
 | 10 | DVC is not in the lockfile and has no CI step | `dvc==3.67.1` pinned in the `data` group and in `uv.lock`; CI job `data-versioning` |
 
 Tickets **06** and **07** are structurally done but deliberately stay open as

@@ -1,6 +1,10 @@
 # Multi-stage, frozen-lock API image. RDKit and LightGBM come from the manylinux wheels
-# already pinned in uv.lock; no compile step or extra system package is needed for them.
-# UNVERIFIED: Docker is not available on the machine where this file was written.
+# already pinned in uv.lock, so there is no compile step -- but LightGBM's wheel links
+# against the OpenMP runtime and bookworm-slim does not ship it, so the runtime stage
+# installs libgomp1. Without it `import admet_api` dies with
+# `OSError: libgomp.so.1: cannot open shared object file`.
+# Built and run-verified against Kiri (WSL2) Docker, server 27.5.1: the image serves
+# /health and completes a screening job end to end.
 FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim AS builder
 
 ENV UV_COMPILE_BYTECODE=1 \
@@ -16,8 +20,18 @@ RUN uv sync --frozen --no-dev --group tracking
 
 FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim AS runtime
 
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN groupadd --system appuser && useradd --system --gid appuser --home-dir /app appuser \
     && mkdir -p /app/mlruns /app/data/raw && chown -R appuser:appuser /app
+
+# WORKDIR before the relative COPYs, not after.  With it after, `./` resolved to `/`, so
+# the source tree landed in `/src` while PYTHONPATH and the editable install's .pth both
+# pointed at `/app/src`; the image built cleanly and then failed at run time with
+# `ModuleNotFoundError: No module named 'admet_api'`.
+WORKDIR /app
 
 COPY --from=builder --chown=appuser:appuser /app/.venv /app/.venv
 COPY --chown=appuser:appuser pyproject.toml uv.lock ./
@@ -29,6 +43,5 @@ ENV PATH="/app/.venv/bin:$PATH" \
     ADMET_MLFLOW_DIR=/app/mlruns
 
 USER appuser
-WORKDIR /app
 EXPOSE 8000
 CMD ["uvicorn", "admet_api.app:app", "--host", "0.0.0.0", "--port", "8000"]

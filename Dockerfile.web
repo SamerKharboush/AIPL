@@ -1,5 +1,7 @@
 # Multi-stage static bundle: Vite builds, nginx serves and proxies API routes.
-# UNVERIFIED: Docker is not available on the machine where this file was written.
+# Built and run-verified against Kiri (WSL2) Docker, server 27.5.1: nginx serves the
+# dashboard and proxies /health through to the api service. The bundle hash matches a
+# host `npm run build` byte for byte, so the image is reproducible from package-lock.json.
 FROM node:20-alpine AS builder
 WORKDIR /app
 COPY src/admet_web/package.json src/admet_web/package-lock.json ./

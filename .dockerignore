@@ -1,0 +1,37 @@
+# Keep the build context to the sources the two Dockerfiles actually copy.
+#
+# Without this file the context is the whole repo, which is over a gigabyte: `.venv`
+# alone is ~911 MB.  Worse than slow, it is wrong: `Dockerfile.api` does `COPY src ./src`,
+# so the host's `src/admet_web/node_modules` and `src/admet_web/dist` would be baked into
+# the API image, and a host-built `.venv` could shadow the frozen one from the builder
+# stage.  An image must be reproducible from `uv.lock` and `package-lock.json`, not from
+# whatever the host happened to have installed (non-negotiable 5).
+
+# Host build products and environments
+.venv/
+**/node_modules/
+**/dist/
+**/__pycache__/
+**/*.py[cod]
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# History and run artefacts: never part of an image
+.git/
+.gitignore
+.github/
+mlruns/
+.dvc/cache/
+.dvc/tmp/
+.scratch/
+
+# Data is mounted as a volume at run time, not copied in
+data/
+
+# Docs and local tooling
+*.md
+docs/
+docker-compose.yml
+Dockerfile.*
+.dockerignore
