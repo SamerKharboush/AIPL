@@ -81,7 +81,7 @@ jobs:
     # Phase 5a measured 10,000 rows at 47.6 s (one endpoint) and 58.4 s (two) on the
     # development machine; thresholds live in tests/test_api_throughput.py with headroom.
     # The 22-endpoint sweep is NOT measured: no threshold for it may be invented.
-    # Add that threshold only after a real CI-hardware run (ticket 01).
+    # Add that threshold only after a real CI-hardware run of the benchmark campaign.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
