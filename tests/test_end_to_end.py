@@ -24,6 +24,7 @@ from chemops.features import ecfp_counts
 from chemops.splits import split_random
 from chemops.standardize import standardize
 from chemops.types import StandardizedStructure
+from tests.fixtures.lgbm_params import TEST_SCALE_LGBM_PARAMS
 from trustbioeval.audit import audit_split
 from trustbioeval.digest import dataset_digest
 from trustbioeval.gate import evaluate
@@ -231,7 +232,7 @@ class TestEndToEnd:
         cal_idx = list(split.calibration or [])
         test_idx = list(split.test)
 
-        model = LightGBMPredictor(_BIN, seed=11, n_members=5)
+        model = LightGBMPredictor(_BIN, seed=11, n_members=5, lgbm_params=TEST_SCALE_LGBM_PARAMS)
         model.fit(
             x[train_idx],
             y[train_idx],
@@ -276,7 +277,7 @@ class TestEndToEnd:
             list(split.calibration or []),
             list(split.test),
         )
-        model = LightGBMPredictor(_BIN, seed=11, n_members=5)
+        model = LightGBMPredictor(_BIN, seed=11, n_members=5, lgbm_params=TEST_SCALE_LGBM_PARAMS)
         model.fit(
             x[train_idx],
             y[train_idx],
@@ -314,7 +315,7 @@ class TestEndToEnd:
             list(split.calibration or []),
             list(split.test),
         )
-        model = LightGBMPredictor(_BIN, seed=11, n_members=5)
+        model = LightGBMPredictor(_BIN, seed=11, n_members=5, lgbm_params=TEST_SCALE_LGBM_PARAMS)
         model.fit(
             x[train_idx],
             y[train_idx],
@@ -341,7 +342,7 @@ class TestEndToEnd:
             list(split.calibration or []),
             list(split.test),
         )
-        model = LightGBMPredictor(_BIN, seed=11, n_members=5)
+        model = LightGBMPredictor(_BIN, seed=11, n_members=5, lgbm_params=TEST_SCALE_LGBM_PARAMS)
         model.fit(
             x[train_idx],
             y[train_idx],
@@ -383,7 +384,7 @@ class TestEndToEnd:
         y = _labels(structures)
         split = split_random(structures, seed=7, calibration_fraction=0.3)
         train_idx, cal_idx = list(split.train), list(split.calibration or [])
-        model = LightGBMPredictor(_BIN, seed=11, n_members=5)
+        model = LightGBMPredictor(_BIN, seed=11, n_members=5, lgbm_params=TEST_SCALE_LGBM_PARAMS)
         model.fit(
             x[train_idx],
             y[train_idx],
@@ -405,7 +406,7 @@ class TestEndToEnd:
             list(split.calibration or []),
             list(split.test),
         )
-        model = LightGBMPredictor(_BIN, seed=11, n_members=5)
+        model = LightGBMPredictor(_BIN, seed=11, n_members=5, lgbm_params=TEST_SCALE_LGBM_PARAMS)
         model.fit(
             x[train_idx],
             y[train_idx],
@@ -436,6 +437,7 @@ class TestEndToEnd:
             endpoint_name=_BIN.name,
             task="binary",
             model_version=model.model_version,
+            lgbm_params=TEST_SCALE_LGBM_PARAMS,
             training_data=f"{len(structures)} standardised structures.",
             split_kind=split.kind.value,
             uncertainty_method="Ensemble of 5 LightGBM members; tree analogue, not MC dropout.",
@@ -477,7 +479,9 @@ class TestEndToEndRegression:
         cal_idx = list(split.calibration or [])
         test_idx = list(split.test)
 
-        model = LightGBMPredictor(self._REG, seed=11, n_members=5)
+        model = LightGBMPredictor(
+            self._REG, seed=11, n_members=5, lgbm_params=TEST_SCALE_LGBM_PARAMS
+        )
         model.fit(
             x[train_idx],
             y[train_idx],
@@ -524,7 +528,9 @@ class TestEndToEndRegression:
         cal_idx = list(split.calibration or [])
         test_idx = list(split.test)
 
-        model = LightGBMPredictor(self._REG, seed=23, n_members=5, alpha=0.1)
+        model = LightGBMPredictor(
+            self._REG, seed=23, n_members=5, alpha=0.1, lgbm_params=TEST_SCALE_LGBM_PARAMS
+        )
         model.fit(
             x[train_idx],
             y[train_idx],

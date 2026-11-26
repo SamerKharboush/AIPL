@@ -18,6 +18,7 @@ from admet_api.screening import EndpointSpec, ScreeningRequest
 from admet_campaign.sources import LocalCsvSource
 from admet_models.types import TaskType
 from chemops.types import SplitKind
+from tests.fixtures.lgbm_params import TEST_SCALE_LGBM_PARAMS
 from tests.fixtures.synthetic_campaign import synthetic_corpus, write_corpus_csv
 from trustbioeval.digest import dataset_digest
 
@@ -116,6 +117,7 @@ def binary_request(
         ),
         weights={BINARY_ENDPOINT: 1.0},
         model_version="synthetic-serving-v0",
+        lgbm_params=TEST_SCALE_LGBM_PARAMS,
         n_members=3,
         n_bootstrap=40,
     )

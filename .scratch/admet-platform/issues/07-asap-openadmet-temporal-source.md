@@ -1,6 +1,6 @@
 # The ASAP/OpenADMET temporal blind set has no source implementation
 
-Status: needs-info
+Status: ready-for-human
 Type: research
 
 SPEC.md §4 lists the benchmark set as **TDC ADMET (22) + Polaris + ASAP/OpenADMET temporal

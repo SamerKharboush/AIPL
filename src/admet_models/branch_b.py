@@ -23,6 +23,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 import lightgbm as lgb
@@ -40,6 +41,29 @@ if TYPE_CHECKING:
 _DEFAULT_N_MEMBERS = 5
 _DEFAULT_ALPHA = 0.1
 _AD_PERCENTILE = 95.0
+
+_REQUIRED_CAPACITY = ("n_estimators", "num_leaves")
+_NO_CAPACITY_DEFAULT = (
+    "ticket 06: n_estimators and num_leaves have no default. Real values must be "
+    "chosen by trustbioeval.nested_cv on real data, not by hand; test-scale values "
+    "belong in tests (TEST_SCALE_LGBM_PARAMS), never in shipped code. Pass "
+    "lgbm_params explicitly."
+)
+
+
+def require_lgbm_params(lgbm_params: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Copy an explicit capacity configuration, or refuse with a named reason.
+
+    ``None`` is a missing argument, not a fallback.  This is also called at the campaign
+    and API boundaries so a config that cannot fit is refused before any chemistry runs.
+    """
+    if lgbm_params is None:
+        raise ValueError(_NO_CAPACITY_DEFAULT)
+    params = dict(lgbm_params)
+    missing = [name for name in _REQUIRED_CAPACITY if params.get(name) is None]
+    if missing:
+        raise ValueError(f"{_NO_CAPACITY_DEFAULT} Missing: {', '.join(missing)}.")
+    return params
 
 
 def _require_fitted(value: object, name: str) -> Any:
@@ -64,8 +88,11 @@ class LightGBMPredictor(Predictor):
     alpha
         Conformal miscoverage level; ``alpha=0.1`` is the 90% interval ADR-0003 requires.
     lgbm_params
-        Extra ``LGBMClassifier``/``LGBMRegressor`` keyword arguments.  ``random_state``
-        and ``n_jobs`` are set by this class and must not be passed here.
+        **Required** ``LGBMClassifier``/``LGBMRegressor`` capacity configuration; it must
+        state ``n_estimators`` and ``num_leaves``.  There is no shipped default (ticket
+        06): real values come from nested CV on real data, and tests pass their own
+        explicitly named test-scale mapping.  ``random_state`` and ``n_jobs`` are set by
+        this class and must not be passed here.
 
     Notes
     -----
@@ -86,7 +113,7 @@ class LightGBMPredictor(Predictor):
         seed: int,
         n_members: int = _DEFAULT_N_MEMBERS,
         alpha: float = _DEFAULT_ALPHA,
-        lgbm_params: dict[str, Any] | None = None,
+        lgbm_params: Mapping[str, Any] | None = None,
     ) -> None:
         if n_members < 2:
             raise ValueError(f"n_members must be >= 2 for an ensemble spread, got {n_members}")
@@ -94,7 +121,7 @@ class LightGBMPredictor(Predictor):
         self.seed = int(seed)
         self.n_members = int(n_members)
         self.alpha = float(alpha)
-        self._lgbm_params = dict(lgbm_params or {})
+        self._lgbm_params = require_lgbm_params(lgbm_params)
         self._members: list[Any] | None = None
         self._conformal: Any = None
         self._ad: KNNApplicabilityDomain | None = None
@@ -208,12 +235,9 @@ class LightGBMPredictor(Predictor):
     # -- internals -----------------------------------------------------------------------
 
     def _base_params(self) -> dict[str, Any]:
-        params: dict[str, Any] = {
-            "n_estimators": 25,
-            "num_leaves": 7,
-            "verbose": -1,
-            "n_jobs": 1,
-        }
+        # verbose/n_jobs are hygiene, not modelling choices: silence the learner and keep
+        # one thread per member. Capacity is caller-supplied (ticket 06); no fallback.
+        params: dict[str, Any] = {"verbose": -1, "n_jobs": 1}
         params.update(self._lgbm_params)
         return params
 

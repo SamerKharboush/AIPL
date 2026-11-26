@@ -1,6 +1,6 @@
 # DVC is not in the lockfile and has no CI step
 
-Status: ready-for-agent
+Status: done
 Type: task
 
 Phase 5c initialized DVC for real — `.dvc/config` with a local directory remote, a tracked
@@ -28,3 +28,26 @@ of the tracked CSV changes its file MD5 (`ecc76b05...` to `847b890e...`) while t
 digest is unchanged (`7278cd05...`). DVC pins the file; our digest pins the content,
 order-independently. Any CI step added here should check both, because neither subsumes the
 other.
+
+## Resolution
+
+Both halves are closed.
+
+1. **`dvc==3.67.1` is pinned in a `data` dependency group and is in `uv.lock`.** The
+   `dulwich` failure was purely an offline artifact, exactly as this ticket guessed: with
+   network available `uv lock` resolved it without complaint.
+2. **CI job `data-versioning` runs it**, as `uv sync --group data` then two `dvc status`
+   steps.
+
+The two steps are not redundant and the reason is a trap worth recording: **`dvc status`
+exits 0 even when it has found drift.** A job that ran only `dvc status` would print the
+drift into the log and still pass, which is the same failure mode as a leakage check that
+cannot trip. `dvc status --quiet` prints nothing and exits 1 when there are changes, so the
+job runs the loud one for the log line and the quiet one for the exit code.
+
+Measured, not assumed, against the pinned 3.67.1: appending one row to the tracked CSV
+gives `dvc status` exit 0 and `dvc status --quiet` exit 1; after `dvc checkout --force`
+both return 0 and the file MD5 is back to `ecc76b05...`.
+
+The companion content-level property is pinned by `tests/test_dvc_hash_complementarity.py`,
+so the complementarity claim in this ticket is now a test rather than a note.

@@ -15,6 +15,7 @@ from admet_models.branch_b import LightGBMPredictor
 from admet_models.branch_c import BranchCPredictor
 from admet_models.stacking import StackedPredictor
 from admet_models.types import Endpoint, TaskType
+from tests.fixtures.lgbm_params import TEST_SCALE_LGBM_PARAMS
 
 _BIN = Endpoint(name="stack_bin", task_type=TaskType.BINARY, unit="", primary_metric="auroc")
 
@@ -38,7 +39,7 @@ def _split(
 
 
 def _branch_b(seed: int = 1) -> LightGBMPredictor:
-    return LightGBMPredictor(_BIN, seed=seed, n_members=3)
+    return LightGBMPredictor(_BIN, seed=seed, n_members=3, lgbm_params=TEST_SCALE_LGBM_PARAMS)
 
 
 class _MemorisingBranch:

@@ -38,7 +38,7 @@ from admet_campaign.runner import (
 )
 from admet_campaign.sources import LocalCsvSource
 from admet_models.branch_a import BranchAPredictor
-from admet_models.branch_b import LightGBMPredictor
+from admet_models.branch_b import LightGBMPredictor, require_lgbm_params
 from admet_models.branch_c import BranchCPredictor
 from admet_models.model_card import generate_model_card
 from admet_models.types import Endpoint, Prediction, TaskType
@@ -132,7 +132,11 @@ class EndpointSpec:
 
 @dataclass(frozen=True)
 class ScreeningRequest:
-    """A fully explicit screening submission.  Seed and all model fields are required."""
+    """A fully explicit screening submission.  Seed and all model fields are required.
+
+    ``lgbm_params`` is required with the capacity values (ticket 06); no layer supplies a
+    hand-chosen fallback.
+    """
 
     library_smiles: tuple[str, ...]
     library_digest: DatasetDigest
@@ -142,10 +146,12 @@ class ScreeningRequest:
     endpoints: tuple[EndpointSpec, ...]
     weights: Mapping[str, float]
     model_version: str
+    lgbm_params: Mapping[str, Any]
     n_members: int
     n_bootstrap: int
 
     def __post_init__(self) -> None:
+        require_lgbm_params(self.lgbm_params)
         if not self.library_smiles:
             raise ValueError("a screening library must have at least one row")
         if not 0.0 < self.target_coverage < 1.0:
@@ -174,6 +180,7 @@ class ScreeningRequest:
             "endpoints": [spec.to_dict() for spec in self.endpoints],
             "weights": {name: float(value) for name, value in sorted(self.weights.items())},
             "model_version": self.model_version,
+            "lgbm_params": dict(sorted(self.lgbm_params.items())),
             "n_members": self.n_members,
             "n_bootstrap": self.n_bootstrap,
         }
@@ -212,6 +219,7 @@ def request_from_provenance(provenance: Provenance) -> ScreeningRequest:
         endpoints=specs,
         weights=dict(provenance.weights),
         model_version=provenance.model_version_label,
+        lgbm_params=provenance.lgbm_params,
         n_members=provenance.n_members,
         n_bootstrap=MIN_BOOTSTRAP,
     )
@@ -282,6 +290,7 @@ def _campaign_config(request: ScreeningRequest, *, fingerprint_bits: int) -> Cam
         feature_builder=partial(ecfp_counts, n_bits=fingerprint_bits),
         n_bootstrap=request.n_bootstrap,
         n_members=request.n_members,
+        lgbm_params=request.lgbm_params,
         fingerprint_bits=fingerprint_bits,
     )
 
@@ -336,6 +345,7 @@ def _fit_serving_predictor(
         seed=request.seed,
         n_members=request.n_members,
         alpha=1.0 - request.target_coverage,
+        lgbm_params=request.lgbm_params,
     )
     model.fit(
         features[train_idx],
@@ -419,6 +429,7 @@ def run_screening(
             endpoint_name=spec.name,
             task=spec.task_type.value,
             model_version=record.model_version,
+            lgbm_params=config.lgbm_params,
             training_data=(
                 "Labelled corpus pinned by dataset digest, used only to produce harness "
                 "outputs. No real endpoint benchmark campaign has been run. "
@@ -500,6 +511,7 @@ def run_screening(
         weights=tuple(sorted(request.weights.items())),
         model_versions=tuple(sorted(model_versions)),
         model_version_label=request.model_version,
+        lgbm_params=dict(request.lgbm_params),
         fingerprint_bits=cache_width,
         n_members=request.n_members,
         job_id=derive_job_id(request),

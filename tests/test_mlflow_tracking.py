@@ -7,6 +7,7 @@ these files exist to protect.
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
@@ -24,6 +25,7 @@ from chemops.features import ecfp_counts
 from chemops.identity import structure_key
 from chemops.standardize import standardize
 from chemops.types import SplitKind
+from tests.fixtures.lgbm_params import TEST_SCALE_LGBM_PARAMS
 from tests.fixtures.synthetic_screening import binary_request
 from trustbioeval.audit import audit_split
 from trustbioeval.digest import dataset_digest
@@ -56,6 +58,7 @@ def _config() -> CampaignConfig:
         split_kind=SplitKind.SCAFFOLD,
         seeds=(17, 18, 19),
         model_version="tracking-test-v0",
+        lgbm_params=TEST_SCALE_LGBM_PARAMS,
         feature_builder=ecfp_counts,
         n_bootstrap=40,
     )
@@ -88,6 +91,7 @@ def _record() -> EndpointRecord:
         split_kind="scaffold",
         seed=17,
         model_version="tracking-test-v0",
+        lgbm_params=TEST_SCALE_LGBM_PARAMS,
         digest=digest,
         branch_artifact_version="lightgbm-test-v0",
         result=result,
@@ -158,6 +162,7 @@ class TestGatedRunLogging:
         assert params["model_version"] == "tracking-test-v0"
         assert params["dataset_rows"] == "100"
         assert params["n_bootstrap"] == "40"
+        assert params["lgbm_params"] == json.dumps(TEST_SCALE_LGBM_PARAMS, sort_keys=True)
         assert params["seeds"] == "17,18,19"
         assert run.data.tags["run.outcome"] == "gated"
         assert "scaffold_overlap" in run.data.tags["leakage_findings"]

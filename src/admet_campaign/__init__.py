@@ -14,15 +14,18 @@ from admet_campaign.runner import (
     run_endpoint,
 )
 from admet_campaign.sources import (
+    ASAPOpenADMETSource,
     CorpusRecord,
     CorpusRow,
     DatasetSource,
     DigestMismatchError,
     LocalCsvSource,
+    PolarisSource,
     TDCSource,
 )
 
 __all__ = [
+    "ASAPOpenADMETSource",
     "CampaignConfig",
     "CampaignResult",
     "CorpusRecord",
@@ -32,6 +35,7 @@ __all__ = [
     "EndpointRecord",
     "LocalCsvSource",
     "MetricDiff",
+    "PolarisSource",
     "RefusalRecord",
     "ReproducibilityDiff",
     "SeedAggregate",

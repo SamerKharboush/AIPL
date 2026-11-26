@@ -15,6 +15,7 @@ from admet_campaign.sources import LocalCsvSource
 from admet_models.types import TaskType
 from chemops.features import ecfp_counts
 from chemops.types import SplitKind
+from tests.fixtures.lgbm_params import TEST_SCALE_LGBM_PARAMS
 from tests.fixtures.synthetic_campaign import synthetic_corpus, write_corpus_csv
 
 if TYPE_CHECKING:
@@ -30,6 +31,7 @@ def synthetic_campaign(tmp_path_factory: pytest.TempPathFactory) -> CampaignResu
         split_kind=SplitKind.SCAFFOLD,
         seeds=(51, 52, 53),
         model_version="synthetic-harness-v0",
+        lgbm_params=TEST_SCALE_LGBM_PARAMS,
         feature_builder=partial(ecfp_counts, n_bits=64),
         n_bootstrap=40,
         n_members=3,

@@ -39,6 +39,12 @@ dev = [
 tracking = [
     "mlflow==3.18.0",
 ]
+# Pinned so the CI data-versioning job resolves the same DVC as a local run: a corpus
+# pinned by a tool that drifts is not pinned (non-negotiable 4).  Optional, like
+# tracking: screening does not read a .dvc pointer.
+data = [
+    "dvc==3.67.1",
+]
 
 [tool.ruff]
 line-length = 100

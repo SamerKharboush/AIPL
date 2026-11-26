@@ -1,6 +1,6 @@
 # Branch B's default hyperparameters are test-scale, not baseline-scale
 
-Status: ready-for-agent
+Status: ready-for-human
 Type: task
 
 `src/admet_models/branch_b.py` `_base_params()` defaults to roughly `n_estimators: 25`,

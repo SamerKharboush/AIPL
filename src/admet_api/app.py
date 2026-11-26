@@ -75,6 +75,7 @@ class ScreeningJobRequest(_StrictModel):
     endpoints: list[EndpointRequest]
     weights: dict[str, float]
     model_version: str
+    lgbm_params: dict[str, Any]
     n_members: int
     n_bootstrap: int
 
@@ -197,6 +198,7 @@ def _request_provenance(
         weights=tuple(sorted(request.weights.items())),
         model_versions=model_versions,
         model_version_label=request.model_version,
+        lgbm_params=dict(sorted(request.lgbm_params.items())),
         fingerprint_bits=fingerprint_bits,
         n_members=request.n_members,
         job_id=job_id,
@@ -308,6 +310,7 @@ def create_app() -> FastAPI:
                 ),
                 weights=dict(sorted(payload.weights.items())),
                 model_version=payload.model_version,
+                lgbm_params=payload.lgbm_params,
                 n_members=payload.n_members,
                 n_bootstrap=payload.n_bootstrap,
             )

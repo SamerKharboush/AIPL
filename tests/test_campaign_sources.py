@@ -7,7 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from admet_campaign.sources import DigestMismatchError, LocalCsvSource, TDCSource
+from admet_campaign import ASAPOpenADMETSource, PolarisSource
+from admet_campaign.sources import (
+    DatasetSource,
+    DigestMismatchError,
+    LocalCsvSource,
+    TDCSource,
+)
 from admet_models.types import TaskType
 from tests.fixtures.synthetic_campaign import synthetic_corpus, write_corpus_csv
 
@@ -25,6 +31,63 @@ class TestTDCSource:
         source = TDCSource("synthetic_tdc", task_type=TaskType.BINARY)
         with pytest.raises(NotImplementedError, match="pytdc"):
             source.fetch()
+
+
+class TestPolarisSource:
+    def test_registered_but_unavailable_with_named_reason(self) -> None:
+        source = PolarisSource("synthetic_polaris", task_type=TaskType.BINARY)
+        assert source.name == "synthetic_polaris"
+        assert source.is_available() is False
+        reason = source.unavailable_reason()
+        assert "Polaris" in reason
+        assert "network" in reason
+        assert "package" in reason and "guessed" in reason
+
+    def test_fetch_names_what_is_missing(self) -> None:
+        source = PolarisSource("synthetic_polaris", task_type=TaskType.BINARY)
+        with pytest.raises(NotImplementedError, match="Polaris"):
+            source.fetch()
+
+
+class TestASAPOpenADMETSource:
+    def test_registered_but_unavailable_with_named_reason(self) -> None:
+        source = ASAPOpenADMETSource("synthetic_blind", task_type=TaskType.BINARY)
+        assert source.name == "synthetic_blind"
+        assert source.is_available() is False
+        reason = source.unavailable_reason()
+        assert "ASAP/OpenADMET" in reason
+        assert "blind" in reason and "challenge" in reason
+        assert "redistribution" in reason and "§2" in reason
+
+    def test_fetch_names_what_is_missing(self) -> None:
+        source = ASAPOpenADMETSource("synthetic_blind", task_type=TaskType.BINARY)
+        with pytest.raises(NotImplementedError, match="ASAP/OpenADMET"):
+            source.fetch()
+
+
+def _sources(tmp_path: Path) -> dict[type[DatasetSource], DatasetSource]:
+    """One instance per DatasetSource subclass, so the sweep below cannot miss one."""
+    missing_csv = tmp_path / "absent.csv"
+    return {
+        TDCSource: TDCSource("synthetic_tdc", task_type=TaskType.BINARY),
+        PolarisSource: PolarisSource("synthetic_polaris", task_type=TaskType.BINARY),
+        ASAPOpenADMETSource: ASAPOpenADMETSource("synthetic_blind", task_type=TaskType.BINARY),
+        LocalCsvSource: LocalCsvSource(
+            missing_csv, endpoint_name="synthetic_absent", task_type=TaskType.BINARY
+        ),
+    }
+
+
+def test_every_dataset_source_subclass_covers_the_census(tmp_path: Path) -> None:
+    assert set(DatasetSource.__subclasses__()) == set(_sources(tmp_path))
+
+
+def test_every_unavailable_source_states_a_reason(tmp_path: Path) -> None:
+    sources = _sources(tmp_path)
+    for cls, source in sources.items():
+        if source.is_available():
+            continue
+        assert source.unavailable_reason().strip(), f"{cls.__name__} has no excuse"
 
 
 class TestLocalCsvSource:

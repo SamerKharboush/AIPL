@@ -11,6 +11,7 @@ Everything is local and file-backed.  No tracking concern crosses into ``chemops
 
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING, Any
 
 from admet_api.screening import derive_job_id, run_screening
@@ -35,6 +36,7 @@ def _log_submission(mlflow: Any, request: ScreeningRequest, *, outcome: str) -> 
         "split_kind": request.split_kind.value,
         "target_coverage": request.target_coverage,
         "model_version_label": request.model_version,
+        "lgbm_params": json.dumps(request.lgbm_params, sort_keys=True),
         "n_members": request.n_members,
         "n_bootstrap": request.n_bootstrap,
         "endpoints": ",".join(sorted(spec.name for spec in request.endpoints)),

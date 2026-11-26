@@ -73,6 +73,7 @@ def _model_card(record: EndpointRecord) -> str:
         endpoint_name=record.endpoint_name,
         task=record.task,
         model_version=record.model_version,
+        lgbm_params=record.lgbm_params,
         training_data=(
             "Harness output on synthetic data, not a benchmark corpus. "
             f"Dataset Digest `{digest.algorithm}:{digest.hexdigest}` ({digest.n_rows} rows); "

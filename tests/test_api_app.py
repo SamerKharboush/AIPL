@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 from admet_api.app import MAX_LIBRARY_ROWS, ScreeningJobRequest, create_app
 from admet_api.screening_report import NOT_BENCHMARKED_STATEMENT, RESEARCH_STATEMENT
 from admet_models.types import TaskType
+from tests.fixtures.lgbm_params import TEST_SCALE_LGBM_PARAMS
 from tests.fixtures.synthetic_screening import (
     BINARY_ENDPOINT,
     library_csv,
@@ -69,6 +70,7 @@ def _job_payload(
         ],
         "weights": {BINARY_ENDPOINT: 1.0},
         "model_version": "synthetic-serving-v0",
+        "lgbm_params": dict(TEST_SCALE_LGBM_PARAMS),
         "n_members": 3,
         "n_bootstrap": 40,
     }
@@ -171,7 +173,7 @@ class TestTheRequestContractHasNoHiddenDefaults:
         assert ScreeningJobRequest.model_fields["seed"].is_required()
 
     @pytest.mark.parametrize(
-        "field", ["seed", "split_kind", "model_version", "weights", "n_members"]
+        "field", ["seed", "split_kind", "model_version", "weights", "lgbm_params", "n_members"]
     )
     def test_every_identity_field_is_required(self, field: str) -> None:
         assert ScreeningJobRequest.model_fields[field].is_required()

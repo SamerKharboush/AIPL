@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from admet_models.model_card import generate_model_card
+from tests.fixtures.lgbm_params import TEST_SCALE_LGBM_PARAMS
 from trustbioeval.gate import evaluate
 from trustbioeval.types import DatasetDigest, LeakageReport, MetricValue
 
@@ -30,6 +31,7 @@ def _card(**overrides: object) -> str:
         "endpoint_name": "herg",
         "task": "binary",
         "model_version": "branchB-lightgbm-deadbeef",
+        "lgbm_params": TEST_SCALE_LGBM_PARAMS,
         "training_data": "1000 standardised structures, scaffold split.",
         "split_kind": "scaffold",
         "uncertainty_method": (
@@ -68,6 +70,12 @@ class TestModelCard:
         assert "abc123" in card
         assert "auroc" in card
         assert "95% CI" in card
+
+    def test_records_the_callers_lightgbm_parameters(self) -> None:
+        card = _card()
+        assert "Model parameters (caller-supplied)" in card
+        for name, value in TEST_SCALE_LGBM_PARAMS.items():
+            assert f"`{name}={value}`" in card
 
     def test_includes_research_statement(self) -> None:
         card = _card()

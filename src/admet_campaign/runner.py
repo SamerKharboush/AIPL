@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from admet_campaign.sources import CorpusRecord, DatasetSource
-from admet_models.branch_b import LightGBMPredictor
+from admet_models.branch_b import LightGBMPredictor, require_lgbm_params
 from admet_models.types import Endpoint, TaskType
 from chemops.features import ecfp_counts, maplight_feature_union
 from chemops.identity import structure_key
@@ -31,7 +31,7 @@ from trustbioeval.metrics import MIN_SURVIVING_RESAMPLES
 from trustbioeval.types import EvaluationResult, LeakageAuditError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
     from numpy.typing import NDArray
 
@@ -52,14 +52,17 @@ class _AuditKey:
 class CampaignConfig:
     """Explicit run configuration.  Seed, split kind and model version have no defaults.
 
-    ``seeds`` must contain at least three entries (ADR-0003).  Real runs keep the
-    MapLight feature union and the audit's own ECFP4 counts; small synthetic tests may
-    pass a cheaper ``feature_builder`` and fewer bootstrap resamples.
+    ``lgbm_params`` is equally required (ticket 06): real values come from nested CV,
+    and no shipped config may supply a test-scale capacity silently.  ``seeds`` must
+    contain at least three entries (ADR-0003).  Real runs keep the MapLight feature
+    union and the audit's own ECFP4 counts; small synthetic tests may pass a cheaper
+    ``feature_builder`` and fewer bootstrap resamples.
     """
 
     split_kind: SplitKind
     seeds: tuple[int, ...]
     model_version: str
+    lgbm_params: Mapping[str, Any]
     feature_builder: Callable[[Sequence[StandardizedStructure]], NDArray[Any]] = (
         maplight_feature_union
     )
@@ -72,6 +75,7 @@ class CampaignConfig:
     near_duplicate_threshold: float = 0.85
 
     def __post_init__(self) -> None:
+        require_lgbm_params(self.lgbm_params)
         if len(self.seeds) < 3:
             raise ValueError(f"seeds must have >= 3 entries per ADR-0003, got {len(self.seeds)}")
         if len(set(self.seeds)) != len(self.seeds):
@@ -99,11 +103,13 @@ class EndpointRecord:
     split_kind: str
     seed: int
     model_version: str
+    lgbm_params: Mapping[str, Any]
     digest: DatasetDigest
     branch_artifact_version: str
     result: EvaluationResult
 
     def __post_init__(self) -> None:
+        require_lgbm_params(self.lgbm_params)
         if self.result.digest != self.digest:
             raise ValueError("EndpointRecord digest differs from the gated result digest")
         if self.result.seed != self.seed:
@@ -289,7 +295,12 @@ def run_endpoint(
         unit="",
         primary_metric=primary_metric,
     )
-    model = LightGBMPredictor(endpoint, seed=seed, n_members=config.n_members)
+    model = LightGBMPredictor(
+        endpoint,
+        seed=seed,
+        n_members=config.n_members,
+        lgbm_params=config.lgbm_params,
+    )
     model.fit(
         features[train_idx],
         labels[train_idx],
@@ -337,6 +348,7 @@ def run_endpoint(
         split_kind=config.split_kind.value,
         seed=seed,
         model_version=config.model_version,
+        lgbm_params=config.lgbm_params,
         digest=corpus.digest,
         branch_artifact_version=model.model_version,
         result=result,

@@ -27,6 +27,7 @@ from admet_api.provenance import (
 from admet_api.screening import request_from_provenance, run_screening
 from admet_api.screening_report import render_json, report_dict
 from admet_models.types import TaskType
+from tests.fixtures.lgbm_params import TEST_SCALE_LGBM_PARAMS
 from tests.fixtures.synthetic_screening import binary_request
 
 if TYPE_CHECKING:
@@ -56,6 +57,7 @@ def _provenance(**overrides: object) -> Provenance:
         "weights": (("synthetic_binary_property", 1.0),),
         "model_versions": (("synthetic_binary_property", "lightgbm-v0"),),
         "model_version_label": "synthetic-serving-v0",
+        "lgbm_params": dict(TEST_SCALE_LGBM_PARAMS),
         "fingerprint_bits": 128,
         "n_members": 3,
         "job_id": "a" * 64,
@@ -115,6 +117,7 @@ class TestRegenerationFromTheProvenanceBlock:
         assert rebuilt.seed == request.seed
         assert rebuilt.split_kind == request.split_kind
         assert rebuilt.target_coverage == request.target_coverage
+        assert rebuilt.lgbm_params == request.lgbm_params
         assert rebuilt.library_digest.hexdigest == request.library_digest.hexdigest
         assert tuple(sorted(rebuilt.weights.items())) == tuple(sorted(request.weights.items()))
 

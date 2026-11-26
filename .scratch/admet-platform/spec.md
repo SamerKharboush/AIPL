@@ -22,4 +22,15 @@ difference between a platform that *can* report trustworthy numbers and one that
 | 07 | ASAP/OpenADMET temporal blind source has no implementation | SPEC.md §4 Benchmarks |
 | 08 | ONNX / torch.compile export per endpoint | SPEC.md §4 Export, throughput |
 | 09 | Docker images have never been built | one-command bring-up |
-| 10 | DVC is not in the lockfile and has no CI step | non-negotiable 4 in CI |
+
+## Closed
+
+| # | Ticket | Closed by |
+| --- | --- | --- |
+| 10 | DVC is not in the lockfile and has no CI step | `dvc==3.67.1` pinned in the `data` group and in `uv.lock`; CI job `data-versioning` |
+
+Tickets **06** and **07** are structurally done but deliberately stay open as
+`ready-for-human`: 06 now *refuses* a run that does not state its LightGBM capacity, which
+is as far as code can go — the real values come from nested CV under ticket 01 — and 07 has
+registered, honestly-unavailable stubs but needs a human to settle package access and the
+ASAP redistribution terms.

@@ -110,6 +110,7 @@ class MLflowCampaignTracker:
             "dataset_rows": n_rows,
             "n_bootstrap": config.n_bootstrap,
             "n_members": config.n_members,
+            "lgbm_params": json.dumps(config.lgbm_params, sort_keys=True),
             "test_fraction": config.test_fraction,
             "validation_fraction": config.validation_fraction,
             "calibration_fraction": config.calibration_fraction,

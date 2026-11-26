@@ -44,6 +44,7 @@ from admet_api.screening import (
 from admet_api.screening_report import NOT_BENCHMARKED_STATEMENT, RESEARCH_STATEMENT
 from admet_models.types import TaskType
 from chemops.types import SplitKind
+from tests.fixtures.lgbm_params import TEST_SCALE_LGBM_PARAMS
 from tests.fixtures.synthetic_screening import (
     BINARY_ENDPOINT,
     library_csv,
@@ -100,6 +101,7 @@ def _payload(request: ScreeningRequest) -> dict[str, Any]:
         "endpoints": [spec.to_dict() for spec in request.endpoints],
         "weights": dict(sorted(request.weights.items())),
         "model_version": request.model_version,
+        "lgbm_params": dict(request.lgbm_params),
         "n_members": request.n_members,
         "n_bootstrap": request.n_bootstrap,
     }
@@ -181,6 +183,7 @@ def _base_request(csv_path: Path, expected_digest: str, rows: tuple[str, ...]) -
         ),
         weights={BINARY_ENDPOINT: 1.0},
         model_version="exit-test-v0",
+        lgbm_params=TEST_SCALE_LGBM_PARAMS,
         n_members=3,
         n_bootstrap=MIN_BOOTSTRAP,
     )

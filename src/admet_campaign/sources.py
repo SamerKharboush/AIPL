@@ -1,9 +1,9 @@
 """Dataset sources.  The source decides what corpus a result is pinned to.
 
 ``LocalCsvSource`` is real and is the source the campaign will actually use first.
-``TDCSource`` is interface-only, in the same style as ``admet_models.branch_a``: it
-names exactly what is missing instead of approximating a download.  No source here
-fetches from the network.
+``TDCSource``, ``PolarisSource`` and ``ASAPOpenADMETSource`` are interface-only, in the
+same style as ``admet_models.branch_a``: each names exactly what is missing instead of
+approximating a download.  No source here fetches from the network.
 
 Digest pinning is the point (AGENTS.md non-negotiable 4).  A pinned source refuses a
 changed corpus; it never warns and carries on.
@@ -96,6 +96,66 @@ class TDCSource(DatasetSource):
 
     def unavailable_reason(self) -> str:
         return _TDC_MISSING
+
+
+_POLARIS_MISSING = (
+    "Polaris corpus not available: no approved client package name is known to this "
+    "harness (no package is guessed here), and fetching from Polaris requires network "
+    "access, which this harness does not have. A human must establish access, then "
+    "vendor and pin the corpus before this source can be enabled."
+)
+
+_ASAP_OPENADMET_MISSING = (
+    "ASAP/OpenADMET temporal blind set not available: no approved client package name "
+    "is known to this harness (no package is guessed here), and fetching requires "
+    "network access, which this harness does not have. It is a blind challenge set: "
+    "labels may not be obtainable at all outside the challenge window, and even if "
+    "obtained the terms may forbid redistribution, which conflicts with SPEC.md §2's "
+    "exclusion of licence-encumbered training data. A human must settle the access "
+    "terms before this source can be enabled."
+)
+
+
+class PolarisSource(DatasetSource):
+    """Interface-only Polaris source.  ``fetch`` never approximates a download."""
+
+    def __init__(self, endpoint_name: str, *, task_type: TaskType) -> None:
+        self.endpoint_name = endpoint_name
+        self.task_type = task_type
+
+    @property
+    def name(self) -> str:
+        return self.endpoint_name
+
+    def fetch(self) -> CorpusRecord:
+        raise NotImplementedError(_POLARIS_MISSING)
+
+    def is_available(self) -> bool:
+        return False
+
+    def unavailable_reason(self) -> str:
+        return _POLARIS_MISSING
+
+
+class ASAPOpenADMETSource(DatasetSource):
+    """Interface-only ASAP/OpenADMET blind source.  No label or API surface is assumed."""
+
+    def __init__(self, endpoint_name: str, *, task_type: TaskType) -> None:
+        self.endpoint_name = endpoint_name
+        self.task_type = task_type
+
+    @property
+    def name(self) -> str:
+        return self.endpoint_name
+
+    def fetch(self) -> CorpusRecord:
+        raise NotImplementedError(_ASAP_OPENADMET_MISSING)
+
+    def is_available(self) -> bool:
+        return False
+
+    def unavailable_reason(self) -> str:
+        return _ASAP_OPENADMET_MISSING
 
 
 class LocalCsvSource(DatasetSource):

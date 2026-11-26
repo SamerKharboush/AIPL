@@ -20,6 +20,7 @@ from admet_campaign.sources import LocalCsvSource
 from admet_models.types import TaskType
 from chemops.features import ecfp_counts
 from chemops.types import SplitKind
+from tests.fixtures.lgbm_params import TEST_SCALE_LGBM_PARAMS
 from tests.fixtures.synthetic_campaign import (
     corpus_with_crossing,
     synthetic_corpus,
@@ -39,6 +40,7 @@ def _config(
         split_kind=split_kind,
         seeds=seeds,
         model_version="synthetic-harness-v0",
+        lgbm_params=TEST_SCALE_LGBM_PARAMS,
         feature_builder=partial(ecfp_counts, n_bits=64),
         n_bootstrap=40,
         n_members=3,
@@ -109,6 +111,7 @@ class TestSeedAggregation:
                 split_kind="scaffold",
                 seed=100 + i,
                 model_version="synthetic-harness-v0",
+                lgbm_params=TEST_SCALE_LGBM_PARAMS,
                 digest=digest,
                 branch_artifact_version="synthetic-artifact",
                 result=EvaluationResult(
@@ -220,6 +223,7 @@ class TestConfigRejectsAnUnusableBootstrapCount:
                 split_kind=SplitKind.SCAFFOLD,
                 seeds=(1, 2, 3),
                 model_version="t",
+                lgbm_params=TEST_SCALE_LGBM_PARAMS,
                 n_bootstrap=MIN_SURVIVING_RESAMPLES - 1,
             )
 
@@ -228,6 +232,7 @@ class TestConfigRejectsAnUnusableBootstrapCount:
             split_kind=SplitKind.SCAFFOLD,
             seeds=(1, 2, 3),
             model_version="t",
+            lgbm_params=TEST_SCALE_LGBM_PARAMS,
             n_bootstrap=MIN_SURVIVING_RESAMPLES,
         )
         assert cfg.n_bootstrap == MIN_SURVIVING_RESAMPLES

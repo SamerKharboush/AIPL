@@ -11,6 +11,7 @@ import pytest
 
 from admet_models.branch_b import LightGBMPredictor
 from admet_models.types import Endpoint, TaskType
+from tests.fixtures.lgbm_params import TEST_SCALE_LGBM_PARAMS
 from trustbioeval.applicability import KNNApplicabilityDomain
 
 _BIN = Endpoint(name="synthetic_bin", task_type=TaskType.BINARY, unit="", primary_metric="auroc")
@@ -44,13 +45,27 @@ def _split(
     return x[train], y[train], x[cal], y[cal]
 
 
+class TestCapacityIsExplicit:
+    def test_missing_capacity_is_an_error_naming_the_ticket(self) -> None:
+        with pytest.raises(ValueError, match="ticket 06") as caught:
+            LightGBMPredictor(_BIN, seed=1)
+        assert "nested_cv" in str(caught.value)
+        assert "no default" in str(caught.value)
+
+    def test_a_partial_capacity_mapping_is_refused(self) -> None:
+        with pytest.raises(ValueError, match="num_leaves"):
+            LightGBMPredictor(
+                _BIN, seed=1, lgbm_params={"n_estimators": TEST_SCALE_LGBM_PARAMS["n_estimators"]}
+            )
+
+
 class TestDeterminism:
     def test_same_seed_reproduces_predictions_and_version(self) -> None:
         x, y = _binary_data()
         xt, yt, xc, yc = _split(x, y, n_cal=60, seed=1)
-        a = LightGBMPredictor(_BIN, seed=42)
+        a = LightGBMPredictor(_BIN, seed=42, lgbm_params=TEST_SCALE_LGBM_PARAMS)
         a.fit(xt, yt, calibration_features=xc, calibration_labels=yc)
-        b = LightGBMPredictor(_BIN, seed=42)
+        b = LightGBMPredictor(_BIN, seed=42, lgbm_params=TEST_SCALE_LGBM_PARAMS)
         b.fit(xt, yt, calibration_features=xc, calibration_labels=yc)
         assert np.allclose(a.predict(x[:10]), b.predict(x[:10]))
         assert a.model_version == b.model_version
@@ -58,9 +73,9 @@ class TestDeterminism:
     def test_different_seed_changes_version(self) -> None:
         x, y = _binary_data()
         xt, yt, xc, yc = _split(x, y, n_cal=60, seed=1)
-        a = LightGBMPredictor(_BIN, seed=42)
+        a = LightGBMPredictor(_BIN, seed=42, lgbm_params=TEST_SCALE_LGBM_PARAMS)
         a.fit(xt, yt, calibration_features=xc, calibration_labels=yc)
-        b = LightGBMPredictor(_BIN, seed=43)
+        b = LightGBMPredictor(_BIN, seed=43, lgbm_params=TEST_SCALE_LGBM_PARAMS)
         b.fit(xt, yt, calibration_features=xc, calibration_labels=yc)
         assert a.model_version != b.model_version
 
@@ -69,11 +84,13 @@ class TestCalibrationRefusal:
     def test_fit_without_calibration_raises(self) -> None:
         x, y = _binary_data(n=60)
         with pytest.raises(ValueError, match="calibration split"):
-            LightGBMPredictor(_BIN, seed=1).fit(x, y)
+            LightGBMPredictor(_BIN, seed=1, lgbm_params=TEST_SCALE_LGBM_PARAMS).fit(x, y)
 
     def test_predict_with_uncertainty_before_fit_raises(self) -> None:
         with pytest.raises(RuntimeError, match="must be fitted"):
-            LightGBMPredictor(_BIN, seed=1).predict_with_uncertainty(np.zeros((1, 3)))
+            LightGBMPredictor(
+                _BIN, seed=1, lgbm_params=TEST_SCALE_LGBM_PARAMS
+            ).predict_with_uncertainty(np.zeros((1, 3)))
 
 
 class TestEnsembleSpread:
@@ -84,7 +101,7 @@ class TestEnsembleSpread:
         """
         x, y = _binary_data(n=400, d=16, seed=3)
         xt, yt, xc, yc = _split(x, y, n_cal=80, seed=1)
-        model = LightGBMPredictor(_BIN, seed=7, n_members=5)
+        model = LightGBMPredictor(_BIN, seed=7, n_members=5, lgbm_params=TEST_SCALE_LGBM_PARAMS)
         model.fit(xt, yt, calibration_features=xc, calibration_labels=yc)
         dense = np.zeros((12, x.shape[1])) + np.random.default_rng(9).normal(
             scale=0.2, size=(12, x.shape[1])
@@ -106,7 +123,7 @@ class TestEnsembleSpread:
     def test_every_prediction_field_populated(self) -> None:
         x, y = _binary_data(n=120)
         xt, yt, xc, yc = _split(x, y, n_cal=40, seed=2)
-        model = LightGBMPredictor(_BIN, seed=5)
+        model = LightGBMPredictor(_BIN, seed=5, lgbm_params=TEST_SCALE_LGBM_PARAMS)
         model.fit(xt, yt, calibration_features=xc, calibration_labels=yc)
         for pred in model.predict_with_uncertainty(x[:4]):
             assert pred.value == pred.value  # not NaN
@@ -122,7 +139,7 @@ class TestApplicabilityDomain:
     def test_far_compound_is_out_of_domain(self) -> None:
         x, y = _binary_data(n=300, d=12, seed=4)
         xt, yt, xc, yc = _split(x, y, n_cal=60, seed=1)
-        model = LightGBMPredictor(_BIN, seed=8)
+        model = LightGBMPredictor(_BIN, seed=8, lgbm_params=TEST_SCALE_LGBM_PARAMS)
         model.fit(xt, yt, calibration_features=xc, calibration_labels=yc)
         far = np.full((3, x.shape[1]), 6.0)
         preds = model.predict_with_uncertainty(far)
@@ -131,14 +148,14 @@ class TestApplicabilityDomain:
     def test_train_point_is_in_domain(self) -> None:
         x, y = _binary_data(n=200, d=10, seed=5)
         xt, yt, xc, yc = _split(x, y, n_cal=50, seed=1)
-        model = LightGBMPredictor(_BIN, seed=9)
+        model = LightGBMPredictor(_BIN, seed=9, lgbm_params=TEST_SCALE_LGBM_PARAMS)
         model.fit(xt, yt, calibration_features=xc, calibration_labels=yc)
         preds = model.predict_with_uncertainty(xt[:5])
         assert all(p.in_domain for p in preds)
 
     def test_embed_returns_the_feature_matrix(self) -> None:
         x, _ = _binary_data(n=10, d=4)
-        model = LightGBMPredictor(_BIN, seed=1)
+        model = LightGBMPredictor(_BIN, seed=1, lgbm_params=TEST_SCALE_LGBM_PARAMS)
         assert np.array_equal(model.embed(x), x)
 
 
@@ -146,7 +163,7 @@ class TestRegression:
     def test_intervals_are_populated(self) -> None:
         x, y = _regression_data()
         xt, yt, xc, yc = _split(x, y, n_cal=80, seed=1)
-        model = LightGBMPredictor(_REG, seed=11)
+        model = LightGBMPredictor(_REG, seed=11, lgbm_params=TEST_SCALE_LGBM_PARAMS)
         model.fit(xt, yt, calibration_features=xc, calibration_labels=yc)
         preds = model.predict_with_uncertainty(x[:5])
         for pred in preds:
@@ -160,11 +177,11 @@ class TestModelVersion:
     def test_version_names_the_artefact(self) -> None:
         x, y = _binary_data(n=80)
         xt, yt, xc, yc = _split(x, y, n_cal=30, seed=1)
-        model = LightGBMPredictor(_BIN, seed=3)
+        model = LightGBMPredictor(_BIN, seed=3, lgbm_params=TEST_SCALE_LGBM_PARAMS)
         model.fit(xt, yt, calibration_features=xc, calibration_labels=yc)
         assert model.model_version.startswith("branchB-lightgbm-")
         # A version that does not change when the seed changes would be a hand-typed string.
-        other = LightGBMPredictor(_BIN, seed=4)
+        other = LightGBMPredictor(_BIN, seed=4, lgbm_params=TEST_SCALE_LGBM_PARAMS)
         other.fit(xt, yt, calibration_features=xc, calibration_labels=yc)
         assert model.model_version != other.model_version
 
@@ -179,7 +196,7 @@ class TestEmbedChoice:
         """
         x, y = _binary_data(n=300, d=12, seed=6)
         xt, yt, xc, yc = _split(x, y, n_cal=60, seed=1)
-        model = LightGBMPredictor(_BIN, seed=8)
+        model = LightGBMPredictor(_BIN, seed=8, lgbm_params=TEST_SCALE_LGBM_PARAMS)
         model.fit(xt, yt, calibration_features=xc, calibration_labels=yc)
         far = np.full((5, x.shape[1]), 6.0)
         # Feature-space AD (what the model uses):
@@ -206,7 +223,7 @@ class TestConformalIntervalIsIndependentOfTheBatch:
     def _fitted(self) -> tuple[LightGBMPredictor, np.ndarray]:
         x, y = _regression_data(n=300, seed=3)
         xc, yc = _regression_data(n=150, seed=4)
-        model = LightGBMPredictor(_REG, seed=11)
+        model = LightGBMPredictor(_REG, seed=11, lgbm_params=TEST_SCALE_LGBM_PARAMS)
         model.fit(x, y, calibration_features=xc, calibration_labels=yc)
         xt, _ = _regression_data(n=60, seed=5)
         return model, xt

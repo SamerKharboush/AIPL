@@ -14,6 +14,7 @@ from admet_campaign.sources import CorpusRow, LocalCsvSource
 from admet_models.types import TaskType
 from chemops.features import ecfp_counts
 from chemops.types import SplitKind
+from tests.fixtures.lgbm_params import TEST_SCALE_LGBM_PARAMS
 from tests.fixtures.synthetic_campaign import synthetic_corpus, write_corpus_csv
 from trustbioeval.digest import dataset_digest
 
@@ -28,6 +29,7 @@ def _config() -> CampaignConfig:
         split_kind=SplitKind.TEMPORAL,
         seeds=(61, 62, 63),
         model_version="synthetic-harness-v0",
+        lgbm_params=TEST_SCALE_LGBM_PARAMS,
         feature_builder=partial(ecfp_counts, n_bits=64),
         n_bootstrap=40,
         n_members=3,

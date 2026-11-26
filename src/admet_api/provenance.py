@@ -99,6 +99,7 @@ class Provenance:
     weights: tuple[tuple[str, float], ...]
     model_versions: tuple[tuple[str, str], ...]
     model_version_label: str
+    lgbm_params: dict[str, Any]
     fingerprint_bits: int
     n_members: int
     job_id: str
@@ -117,6 +118,7 @@ class Provenance:
             "weights": [list(item) for item in self.weights],
             "model_versions": [list(item) for item in self.model_versions],
             "model_version_label": self.model_version_label,
+            "lgbm_params": dict(sorted(self.lgbm_params.items())),
             "fingerprint_bits": self.fingerprint_bits,
             "n_members": self.n_members,
             "job_id": self.job_id,
@@ -145,6 +147,7 @@ class Provenance:
                 (str(name), str(version)) for name, version in blob["model_versions"]
             ),
             model_version_label=str(blob["model_version_label"]),
+            lgbm_params=dict(blob["lgbm_params"]),
             fingerprint_bits=int(blob["fingerprint_bits"]),
             n_members=int(blob["n_members"]),
             job_id=str(blob["job_id"]),

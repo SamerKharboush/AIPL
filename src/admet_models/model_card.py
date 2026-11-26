@@ -12,6 +12,7 @@ failure this project exists to avoid.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -38,6 +39,7 @@ def generate_model_card(
     endpoint_name: str,
     task: str,
     model_version: str,
+    lgbm_params: Mapping[str, Any],
     training_data: str,
     split_kind: str,
     uncertainty_method: str,
@@ -56,6 +58,10 @@ def generate_model_card(
         What the model predicts and whether it is ``"binary"`` or ``"regression"``.
     model_version
         The fitted artefact identifier (from ``LightGBMPredictor.model_version``).
+    lgbm_params
+        The caller-supplied LightGBM parameters actually used by the fitted artefact.
+        They are recorded so a reader can reproduce the number; the card does not
+        claim they were measured or selected by nested CV unless the caller says so.
     training_data
         Human-readable description of the training corpus.
     split_kind
@@ -84,6 +90,7 @@ def generate_model_card(
         or "- None; every registered branch was available."
     )
     limitations_md = "\n".join(f"- {lim}" for lim in limitations) or "- None recorded."
+    params_md = ", ".join(f"`{name}={value}`" for name, value in sorted(lgbm_params.items()))
 
     return f"""# Model Card — {endpoint_name}
 
@@ -92,6 +99,7 @@ def generate_model_card(
 ## Provenance
 
 - **Model version:** `{model_version}`
+- **Model parameters (caller-supplied):** {params_md}
 - **Endpoint:** {endpoint_name} ({task})
 - **Split kind:** {split_kind}
 {digest_line}
