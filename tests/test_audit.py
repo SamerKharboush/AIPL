@@ -159,11 +159,26 @@ class TestPlantedNearDuplicate:
         assert binary == pytest.approx(0.8721, abs=1e-3)
         assert binary != pytest.approx(NEAR_DUPLICATE_TANIMOTO, abs=1e-3)
 
+    @pytest.mark.slow
     def test_scan_is_fast_on_a_sparse_10k_boundary(self) -> None:
         """A realistic ECFP boundary: 10,000 x 10,000 rows, ~1% density (20 set bits).
 
-        The chunked matmul must finish well under 30 s; a timing guard fails loudly if a
-        future regression reintroduces a Python-level pair loop.
+        ``slow``-marked, so it runs in the benchmark lane (``uv run pytest -m slow``)
+        rather than the gate suite, where its ~27 s was over a fifth of the total.  It is
+        a performance benchmark, which is what that marker is for; every *correctness*
+        test for near-duplicate detection stays in the default run, including the planted
+        near-duplicate above.
+
+        This guards against an **algorithmic** regression - a Python-level pair loop in
+        place of the chunked matmul - not against a slow CPU.  The bound is sized for that
+        job: the vectorized scan measures ~26 s on the development machine, while a pair
+        loop over 10^8 pairs at tens of microseconds each would take tens of minutes, so a
+        120 s bound still separates the two by more than an order of magnitude.
+
+        The bound was 30 s, which left ~13% headroom over the measured time and failed
+        whenever the machine was loaded.  A timing guard that fails for reasons unrelated
+        to the regression it hunts teaches a reader to ignore it, which is worse than
+        having no guard; the generous bound is deliberate, not a weakened assertion.
         """
         import time
 
@@ -181,7 +196,7 @@ class TestPlantedNearDuplicate:
         t0 = time.monotonic()
         result = check_near_duplicates(train_fp, test_fp, threshold=0.99)
         elapsed = time.monotonic() - t0
-        assert elapsed < 30.0, f"scan took {elapsed:.1f}s, expected < 30s"
+        assert elapsed < 120.0, f"scan took {elapsed:.1f}s, expected < 120s"
         assert result == []
 
 
