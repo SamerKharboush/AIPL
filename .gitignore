@@ -1,6 +1,16 @@
-# Agent / tooling state
+# Local agent / tooling state
+.agents/
+.claude/
 .codeatlas/
-.claude/settings.local.json
+.droid/
+.factory/
+AGENTS.md
+
+# Local planning and issue-tracking material
+.scratch/
+blueprint.md
+docs/PLAN.md
+docs/agents/
 
 # Python
 __pycache__/
