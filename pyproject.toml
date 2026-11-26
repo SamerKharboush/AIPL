@@ -16,6 +16,8 @@ name = "admet-intelligence-platform"
 version = "0.1.0"
 description = "Reproducible molecular screening and decision-support platform."
 requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "rdkit>=2024.3",
     "numpy>=1.26",

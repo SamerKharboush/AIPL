@@ -99,3 +99,8 @@ Phase 5b's `src/admet_web/src/__tests__/outOfDomain.test.tsx`; the script does n
 - [ADR-0002](docs/adr/0002-model-stack-descriptor-pretrained-plus-tabular.md) — model stack
 - [ADR-0003](docs/adr/0003-uncertainty-ensemble-mc-dropout-plus-conformal.md) — uncertainty
 - [GLOSSARY.md](GLOSSARY.md) — project vocabulary
+
+## License
+
+[MIT](LICENSE). This is a research-screening tool, not a replacement for experimental
+validation or clinical assessment, and the licence disclaims warranties accordingly.
