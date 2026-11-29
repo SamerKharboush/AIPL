@@ -1,0 +1,48 @@
+{
+  "endpoint": "cyp2d6_inhibition",
+  "unit": "pIC50",
+  "task": "regression",
+  "split_kind": "scaffold",
+  "dataset_digest": "9c1a1463ce9ff10bedb22f014d4f93ce3e9670b484d4e5e9abf04ea97e80e0a5",
+  "n_rows": 1122,
+  "n_test_rows": 224,
+  "seeds": [
+    11,
+    23,
+    37
+  ],
+  "model_version": "branch_b-lightgbm-maplight-v1",
+  "lgbm_params": {
+    "n_estimators": 1200,
+    "num_leaves": 63,
+    "learning_rate": 0.02,
+    "n_jobs": -1,
+    "deterministic": true,
+    "force_row_wise": true
+  },
+  "capacity_selected_by_nested_cv": {
+    "n_estimators": 1200,
+    "num_leaves": 63,
+    "learning_rate": 0.02
+  },
+  "n_bootstrap": 1000,
+  "n_members": 5,
+  "benchmark_note": "",
+  "campaign_seconds": 137.1,
+  "records": [],
+  "refusals": [
+    {
+      "seed": 11,
+      "reason": "Split has leakage findings at or above warning: [warning] 2 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.8806)"
+    },
+    {
+      "seed": 23,
+      "reason": "Split has leakage findings at or above warning: [warning] 2 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.8806)"
+    },
+    {
+      "seed": 37,
+      "reason": "Split has leakage findings at or above warning: [warning] 2 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.8806)"
+    }
+  ],
+  "across_seeds": []
+}

@@ -48,7 +48,7 @@ from chemops.scaffolds import bemis_murcko_scaffold
 from chemops.types import SplitKind
 from trustbioeval.audit import audit_split
 from trustbioeval.digest import dataset_digest
-from trustbioeval.risk_coverage import risk_coverage_curve
+from trustbioeval.risk_coverage import confidence_from_uncertainty, risk_coverage_curve
 from trustbioeval.types import LeakageAuditError, LeakageReport
 
 if TYPE_CHECKING:
@@ -361,10 +361,11 @@ def _fit_serving_predictor(
         ],
         dtype=np.float64,
     )
-    # risk_coverage_curve sorts by confidence descending.  Ensemble spread is an
-    # uncertainty, so its reciprocal is the matching confidence score.
-    confidences: NDArray[np.float64] = np.asarray(
-        [1.0 / (1.0 + max(0.0, p.uncertainty)) for p in calibrations], dtype=np.float64
+    # risk_coverage_curve sorts by confidence descending, so the ensemble spread has to
+    # be inverted.  Shared with admet_campaign.runner: these two paths disagreed once,
+    # and the campaign reported the error over the least confident rows for it.
+    confidences: NDArray[np.float64] = confidence_from_uncertainty(
+        np.asarray([p.uncertainty for p in calibrations], dtype=np.float64)
     )
     curve = risk_coverage_curve(errors, confidences)
     return model, {

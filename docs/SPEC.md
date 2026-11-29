@@ -203,7 +203,7 @@ is the cheapest thing in the stack and the reason the numbers will be worth quot
 
 | Capability | **This platform** | ADMETlab 3.0 | ADMET-AI | pkCSM | SwissADME |
 | --- | --- | --- | --- | --- | --- |
-| Endpoints | ~22 audited, growing | 119 | 41 | ~30 | ~15 (rules + physchem) |
+| Endpoints | 14 curated; **7 reportable, 14 refused** | 119 | 41 | ~30 | ~15 (rules + physchem) |
 | Library size per run | 10,000 | bulk, web-limited | large-scale (its design goal) | ~100 | ~200 |
 | Model family | CheMeleon + LightGBM + TabPFN, stacked | multi-task DMPNN + descriptors | Chemprop v2 | SVM / graph signatures | rules + ML |
 | Point uncertainty | ensemble MC dropout | evidential deep learning | — | — | — |
@@ -221,6 +221,14 @@ is the cheapest thing in the stack and the reason the numbers will be worth quot
 Read the last row honestly: **the incumbents have publications and we do not.** Our edge is the
 eight rows above it, every one of which is a capability gap rather than a metric claim — which is
 why it is defensible, and why a competitor cannot close it by retraining.
+
+**Campaign status (2026-11-29).** The protocol in §5.2 has now been run against 14 curated
+corpora (70,532 structures); see [benchmark/RESULTS.md](benchmark/RESULTS.md). 21 runs were
+planned, all 21 completed, and **14 of the 21 were refused by the leakage gate** — in every
+case for near-duplicate pairs crossing the train/test boundary whose Bemis-Murcko scaffolds
+differ, which a scaffold split cannot separate. The endpoint count above counts corpora, not
+claims: only 7 runs carry a quotable number. Rule 7 below is still unmet, so nothing in this
+table may be read as a measured win over any column to its right.
 
 ### 5.1 How to beat each one
 
@@ -249,6 +257,12 @@ A result is only quotable if all eight hold:
 8. The harness, config and seeds published with the result.
 
 Rule 7 is the one that costs real time and the one that makes the comparison honest. Budget for it.
+
+**Rule 7 is not satisfied.** No baseline in the §5 table has been re-run in this harness. Until
+one is, `docs/benchmark/RESULTS.md` prints published reference points as context with their
+sources and computes no delta, and no competitive accuracy claim is available from this
+repository. The cheapest honest first step is an in-harness feature ablation (ECFP-only against
+the MapLight union) on the same splits, which compares two models this harness actually ran.
 
 ---
 

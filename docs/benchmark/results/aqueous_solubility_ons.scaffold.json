@@ -1,0 +1,316 @@
+{
+  "endpoint": "aqueous_solubility_ons",
+  "unit": "log S (mol/L)",
+  "task": "regression",
+  "split_kind": "scaffold",
+  "dataset_digest": "64d97986086ed43922dc53553a467c51d15681a695d5a69134bff8f42ad9b7f5",
+  "n_rows": 898,
+  "n_test_rows": 179,
+  "seeds": [
+    11,
+    23,
+    37
+  ],
+  "model_version": "branch_b-lightgbm-maplight-v1",
+  "lgbm_params": {
+    "n_estimators": 200,
+    "num_leaves": 31,
+    "learning_rate": 0.1,
+    "n_jobs": -1,
+    "deterministic": true,
+    "force_row_wise": true
+  },
+  "capacity_selected_by_nested_cv": {
+    "n_estimators": 200,
+    "num_leaves": 31,
+    "learning_rate": 0.1
+  },
+  "n_bootstrap": 1000,
+  "n_members": 5,
+  "benchmark_note": "Independent of ESOL; supports an external-corpus check.",
+  "campaign_seconds": 48.5,
+  "records": [
+    {
+      "seed": 11,
+      "branch_artifact_version": "branchB-lightgbm-0d12dae7742e5fd4",
+      "metrics": [
+        {
+          "name": "mae",
+          "value": 0.838816984930297,
+          "ci_low": 0.733580909171915,
+          "ci_high": 0.9525123101200395,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "rmse",
+          "value": 1.118665986804686,
+          "ci_low": 0.9661232400506394,
+          "ci_high": 1.2665340870460977,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "spearman",
+          "value": 0.8110508393120361,
+          "ci_low": 0.7312725922554638,
+          "ci_high": 0.8736824363516628,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "interval_score",
+          "value": 5.242308793478672,
+          "ci_low": 4.64120216695929,
+          "ci_high": 5.97905255207777,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "coverage_error",
+          "value": 0.010614525139664766,
+          "ci_low": 0.0005586592178771221,
+          "ci_high": 0.04972067039106143,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "error_at_coverage",
+          "value": 0.793242364058948,
+          "ci_low": 0.6367311490255387,
+          "ci_high": 0.9530616979838781,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        }
+      ],
+      "leakage_findings": [
+        {
+          "kind": "temporal_not_run",
+          "severity": "info",
+          "message": "temporal check did not run: dates were not supplied",
+          "count": 0
+        }
+      ],
+      "checks_run": [
+        "structure_key",
+        "near_duplicate",
+        "scaffold"
+      ]
+    },
+    {
+      "seed": 23,
+      "branch_artifact_version": "branchB-lightgbm-ed5b0acf748fac9c",
+      "metrics": [
+        {
+          "name": "mae",
+          "value": 0.8532356535815964,
+          "ci_low": 0.7434990573953831,
+          "ci_high": 0.9652164659522018,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "rmse",
+          "value": 1.1230730277182326,
+          "ci_low": 0.9719887350859607,
+          "ci_high": 1.269448532674231,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "spearman",
+          "value": 0.8230149970557907,
+          "ci_low": 0.7454222462914715,
+          "ci_high": 0.8836497233257877,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "interval_score",
+          "value": 5.198978034075454,
+          "ci_low": 4.5435317314153645,
+          "ci_high": 5.946129383431204,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "coverage_error",
+          "value": 0.005027932960893877,
+          "ci_low": 0.0005586592178771221,
+          "ci_high": 0.04972067039106143,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "error_at_coverage",
+          "value": 0.8199332570201552,
+          "ci_low": 0.6855612157675715,
+          "ci_high": 0.9435270010841867,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        }
+      ],
+      "leakage_findings": [
+        {
+          "kind": "temporal_not_run",
+          "severity": "info",
+          "message": "temporal check did not run: dates were not supplied",
+          "count": 0
+        }
+      ],
+      "checks_run": [
+        "structure_key",
+        "near_duplicate",
+        "scaffold"
+      ]
+    },
+    {
+      "seed": 37,
+      "branch_artifact_version": "branchB-lightgbm-fe0fad9985f3ebb4",
+      "metrics": [
+        {
+          "name": "mae",
+          "value": 0.8848129559188609,
+          "ci_low": 0.7753130466376144,
+          "ci_high": 0.9979914849643989,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "rmse",
+          "value": 1.1743035444904053,
+          "ci_low": 1.011240965481627,
+          "ci_high": 1.3208602196258377,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "spearman",
+          "value": 0.8030705494144007,
+          "ci_low": 0.7191264583662598,
+          "ci_high": 0.8695245805864488,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "interval_score",
+          "value": 5.6894802284725685,
+          "ci_low": 4.907970150400238,
+          "ci_high": 6.535814644836026,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "coverage_error",
+          "value": 0.028491620111731897,
+          "ci_low": 0.0005586592178771221,
+          "ci_high": 0.07877094972067045,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "error_at_coverage",
+          "value": 0.8423011185525847,
+          "ci_low": 0.7030660377585987,
+          "ci_high": 0.9735630705787793,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        }
+      ],
+      "leakage_findings": [
+        {
+          "kind": "temporal_not_run",
+          "severity": "info",
+          "message": "temporal check did not run: dates were not supplied",
+          "count": 0
+        }
+      ],
+      "checks_run": [
+        "structure_key",
+        "near_duplicate",
+        "scaffold"
+      ]
+    }
+  ],
+  "refusals": [],
+  "across_seeds": [
+    {
+      "metric": "mae",
+      "mean": 0.8589551981435847,
+      "std": 0.01920837021183961,
+      "spread": 0.045995970988563895,
+      "low": 0.838816984930297,
+      "high": 0.8848129559188609,
+      "values": [
+        0.838816984930297,
+        0.8532356535815964,
+        0.8848129559188609
+      ]
+    },
+    {
+      "metric": "rmse",
+      "mean": 1.1386808530044414,
+      "std": 0.025253219120626294,
+      "spread": 0.05563755768571932,
+      "low": 1.118665986804686,
+      "high": 1.1743035444904053,
+      "values": [
+        1.118665986804686,
+        1.1230730277182326,
+        1.1743035444904053
+      ]
+    },
+    {
+      "metric": "spearman",
+      "mean": 0.8123787952607425,
+      "std": 0.008196253135074001,
+      "spread": 0.01994444764139003,
+      "low": 0.8030705494144007,
+      "high": 0.8230149970557907,
+      "values": [
+        0.8110508393120361,
+        0.8230149970557907,
+        0.8030705494144007
+      ]
+    },
+    {
+      "metric": "interval_score",
+      "mean": 5.376922352008898,
+      "std": 0.22171860286141112,
+      "spread": 0.4905021943971146,
+      "low": 5.198978034075454,
+      "high": 5.6894802284725685,
+      "values": [
+        5.242308793478672,
+        5.198978034075454,
+        5.6894802284725685
+      ]
+    },
+    {
+      "metric": "coverage_error",
+      "mean": 0.014711359404096847,
+      "std": 0.010007470273776114,
+      "spread": 0.02346368715083802,
+      "low": 0.005027932960893877,
+      "high": 0.028491620111731897,
+      "values": [
+        0.010614525139664766,
+        0.005027932960893877,
+        0.028491620111731897
+      ]
+    },
+    {
+      "metric": "error_at_coverage",
+      "mean": 0.818492246543896,
+      "std": 0.020054055807761963,
+      "spread": 0.049058754493636725,
+      "low": 0.793242364058948,
+      "high": 0.8423011185525847,
+      "values": [
+        0.793242364058948,
+        0.8199332570201552,
+        0.8423011185525847
+      ]
+    }
+  ]
+}

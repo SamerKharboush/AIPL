@@ -17,7 +17,7 @@ from admet_models.model_card import generate_model_card
 from trustbioeval.types import Severity
 
 if TYPE_CHECKING:
-    from admet_campaign.runner import CampaignResult, EndpointRecord
+    from admet_campaign.runner import CampaignResult, EndpointRecord, RepairTrace
     from trustbioeval.types import EvaluationResult, MetricValue
 
 _NOT_MEASURED = "NOT YET MEASURED BY US"
@@ -64,6 +64,29 @@ def _leakage_cell(result: EvaluationResult) -> str:
     verdict = "clean at warning threshold" if report.is_clean(Severity.WARNING) else "REFUSED"
     checks = ", ".join(report.checks_run) if report.checks_run else "none"
     return f"{verdict}; checks run: {checks}"
+
+
+def _repair_cell(repair: RepairTrace | None) -> str:
+    if repair is None:
+        return "not recorded"
+
+    removed = repair.n_test_before - repair.n_test_after if repair.applied else 0
+    candidates = len(repair.removed_test_indices)
+    reasons = ", ".join(
+        f"{reason}={count}" for reason, count in sorted(repair.removed_by_reason.items())
+    )
+    findings = ", ".join(
+        f"{finding.kind}={finding.count} ({finding.severity.value})"
+        for finding in repair.pre_repair_findings
+    )
+    return (
+        f"{repair.status}; enabled={str(repair.enabled).lower()}; "
+        f"attempted={str(repair.attempted).lower()}; "
+        f"applied={str(repair.applied).lower()}; "
+        f"removed={removed}/{repair.n_test_before}; candidates={candidates} "
+        f"({repair.fraction_removed:.2%}); reasons={reasons or 'none'}; "
+        f"pre-repair findings={findings or 'none'}"
+    )
 
 
 def _model_card(record: EndpointRecord) -> str:
@@ -113,8 +136,9 @@ def render_campaign(campaign: CampaignResult) -> str:
         "## Per-seed gated results",
         "",
         "| Endpoint | Split | Seed | Metric | Our audited value (95% bootstrap CI) | "
-        "Published leaderboard | Delta + cause | Dataset Digest | Leakage Report | Calibration |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "Published leaderboard | Delta + cause | Dataset Digest | Leakage Report | Repair | "
+        "Calibration |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     if campaign.records:
         for record in campaign.records:
@@ -124,12 +148,12 @@ def render_campaign(campaign: CampaignResult) -> str:
                     f"| {record.endpoint_name} | {record.split_kind} | {record.seed} | "
                     f"{metric.name} | {_format_metric(metric)} | {_NOT_CITED} | "
                     f"{_NO_DELTA} | {digest_cell} | {_leakage_cell(record.result)} | "
-                    f"{_calibration_cell(record.result)} |"
+                    f"{_repair_cell(record.repair)} | {_calibration_cell(record.result)} |"
                 )
     else:
         lines.append(
             f"| _none_ | _none_ | _none_ | _none_ | {_NOT_MEASURED} | {_NOT_CITED} | "
-            f"{_NO_DELTA} | _none_ | _none_ | _none_ |"
+            f"{_NO_DELTA} | _none_ | _none_ | _none_ | _none_ |"
         )
 
     lines += [
@@ -162,7 +186,8 @@ def render_campaign(campaign: CampaignResult) -> str:
             lines.append(
                 f"- **{refusal.endpoint_name}** seed `{refusal.seed}` "
                 f"({refusal.split_kind}, digest `{refusal.digest.algorithm}:"
-                f"{refusal.digest.hexdigest}`) REFUSED: {refusal.reason}"
+                f"{refusal.digest.hexdigest}`) REFUSED: {refusal.reason}; "
+                f"repair: {_repair_cell(refusal.repair)}"
             )
     else:
         lines.append("- None recorded.")

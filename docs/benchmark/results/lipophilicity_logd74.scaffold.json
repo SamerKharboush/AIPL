@@ -1,0 +1,48 @@
+{
+  "endpoint": "lipophilicity_logd74",
+  "unit": "log D (octanol/water, pH 7.4)",
+  "task": "regression",
+  "split_kind": "scaffold",
+  "dataset_digest": "58b6b17989cbc9b874761b49459a1df6f92986fff869b210dd3acca75bb8269d",
+  "n_rows": 4102,
+  "n_test_rows": 819,
+  "seeds": [
+    11,
+    23,
+    37
+  ],
+  "model_version": "branch_b-lightgbm-maplight-v1",
+  "lgbm_params": {
+    "n_estimators": 600,
+    "num_leaves": 31,
+    "learning_rate": 0.05,
+    "n_jobs": -1,
+    "deterministic": true,
+    "force_row_wise": true
+  },
+  "capacity_selected_by_nested_cv": {
+    "n_estimators": 600,
+    "num_leaves": 31,
+    "learning_rate": 0.05
+  },
+  "n_bootstrap": 1000,
+  "n_members": 5,
+  "benchmark_note": "The collection behind TDC's Lipophilicity_AstraZeneca benchmark. Row counts differ after standardization and deduplication, so a published leaderboard number is a reference point, not a like-for-like score.",
+  "campaign_seconds": 769.1,
+  "records": [],
+  "refusals": [
+    {
+      "seed": 11,
+      "reason": "Split has leakage findings at or above warning: [warning] 13 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.9691)"
+    },
+    {
+      "seed": 23,
+      "reason": "Split has leakage findings at or above warning: [warning] 13 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.9691)"
+    },
+    {
+      "seed": 37,
+      "reason": "Split has leakage findings at or above warning: [warning] 13 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.9691)"
+    }
+  ],
+  "across_seeds": []
+}

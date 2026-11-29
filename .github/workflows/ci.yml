@@ -31,7 +31,7 @@ jobs:
           enable-cache: true
           cache-dependency-glob: uv.lock
       - run: uv sync --all-groups
-      - run: uv run mypy src
+      - run: uv run mypy src scripts
 
   tests:
     runs-on: ubuntu-latest

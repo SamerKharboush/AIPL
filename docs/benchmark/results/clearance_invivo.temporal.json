@@ -1,0 +1,48 @@
+{
+  "endpoint": "clearance_invivo",
+  "unit": "log10 mL/min/kg",
+  "task": "regression",
+  "split_kind": "temporal",
+  "dataset_digest": "7c2278d55f585418e15939131c56aff48514e4bc5c7bb915587cbd6aea116b3b",
+  "n_rows": 5897,
+  "n_test_rows": 1179,
+  "seeds": [
+    11,
+    23,
+    37
+  ],
+  "model_version": "branch_b-lightgbm-maplight-v1",
+  "lgbm_params": {
+    "n_estimators": 1200,
+    "num_leaves": 63,
+    "learning_rate": 0.02,
+    "n_jobs": -1,
+    "deterministic": true,
+    "force_row_wise": true
+  },
+  "capacity_selected_by_nested_cv": {
+    "n_estimators": 1200,
+    "num_leaves": 63,
+    "learning_rate": 0.02
+  },
+  "n_bootstrap": 1000,
+  "n_members": 5,
+  "benchmark_note": "",
+  "campaign_seconds": 2789.1,
+  "records": [],
+  "refusals": [
+    {
+      "seed": 11,
+      "reason": "Split has leakage findings at or above warning: [warning] 1 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.8534); [warning] 11 ring scaffold(s) shared across the split; 16/1179 test molecule(s) (1.4%) sit on a shared scaffold"
+    },
+    {
+      "seed": 23,
+      "reason": "Split has leakage findings at or above warning: [warning] 1 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.8534); [warning] 11 ring scaffold(s) shared across the split; 16/1179 test molecule(s) (1.4%) sit on a shared scaffold"
+    },
+    {
+      "seed": 37,
+      "reason": "Split has leakage findings at or above warning: [warning] 1 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.8534); [warning] 11 ring scaffold(s) shared across the split; 16/1179 test molecule(s) (1.4%) sit on a shared scaffold"
+    }
+  ],
+  "across_seeds": []
+}

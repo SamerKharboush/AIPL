@@ -1,0 +1,48 @@
+{
+  "endpoint": "cyp3a4_inhibition",
+  "unit": "pIC50",
+  "task": "regression",
+  "split_kind": "temporal",
+  "dataset_digest": "1019e800532e15dc54c889125a184adb431443e218876526786f1edaee394f34",
+  "n_rows": 1985,
+  "n_test_rows": 397,
+  "seeds": [
+    11,
+    23,
+    37
+  ],
+  "model_version": "branch_b-lightgbm-maplight-v1",
+  "lgbm_params": {
+    "n_estimators": 1200,
+    "num_leaves": 63,
+    "learning_rate": 0.02,
+    "n_jobs": -1,
+    "deterministic": true,
+    "force_row_wise": true
+  },
+  "capacity_selected_by_nested_cv": {
+    "n_estimators": 1200,
+    "num_leaves": 63,
+    "learning_rate": 0.02
+  },
+  "n_bootstrap": 1000,
+  "n_members": 5,
+  "benchmark_note": "",
+  "campaign_seconds": 292.8,
+  "records": [],
+  "refusals": [
+    {
+      "seed": 11,
+      "reason": "Split has leakage findings at or above warning: [warning] 1 ring scaffold(s) shared across the split; 2/397 test molecule(s) (0.5%) sit on a shared scaffold"
+    },
+    {
+      "seed": 23,
+      "reason": "Split has leakage findings at or above warning: [warning] 1 ring scaffold(s) shared across the split; 2/397 test molecule(s) (0.5%) sit on a shared scaffold"
+    },
+    {
+      "seed": 37,
+      "reason": "Split has leakage findings at or above warning: [warning] 1 ring scaffold(s) shared across the split; 2/397 test molecule(s) (0.5%) sit on a shared scaffold"
+    }
+  ],
+  "across_seeds": []
+}

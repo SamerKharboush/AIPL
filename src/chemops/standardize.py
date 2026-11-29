@@ -32,6 +32,9 @@ RDLogger.DisableLog("rdApp.error")
 MAX_HEAVY_ATOMS = 150
 """Reject molecules heavier than this many heavy atoms (TOO_LARGE)."""
 
+_INCHIKEY_LENGTH = 27
+"""A full InChIKey is 27 characters: 14 skeleton + '-' + 10 + '-' + 1."""
+
 # Elements allowed in an organic component.  H is implicit; B, Si, Se and the
 # halides cover common organic and medicinal-chemistry atoms; the counter-ions
 # (Na, K, Ca, Mg, Zn, Cl, Br, ...) are tolerated here because they are stripped
@@ -122,6 +125,46 @@ def _build_structure(mol: Chem.Mol) -> StandardizedStructure:
     )
 
 
+def _structure_or_rejection(mol: Chem.Mol, smiles: str) -> ValidationResult:
+    """Build the Structure Key, turning an RDKit failure into a rejection.
+
+    ``MolToInchiKey`` can fail on a molecule that parsed and sanitized cleanly, and a
+    structure without a Structure Key cannot be deduplicated or leakage-checked, so it
+    is rejected rather than carried forward with an empty key.
+    """
+    try:
+        structure = _build_structure(mol)
+    except (ValueError, RuntimeError) as exc:
+        return _Rejected(
+            RejectionReason.SANITIZATION_FAILED,
+            f"RDKit could not build a Structure Key for {smiles!r}: {type(exc).__name__}: {exc}",
+        )
+    # MolToInchiKey signals failure by returning an empty string rather than raising.
+    # An empty key must never be accepted: every molecule that produced one would share
+    # it, so deduplication would collapse them into a single structure and the leakage
+    # audit would call them the same compound.
+    if len(structure.inchikey) != _INCHIKEY_LENGTH:
+        return _Rejected(
+            RejectionReason.SANITIZATION_FAILED,
+            f"RDKit produced no usable InChIKey for {smiles!r} "
+            f"(got {structure.inchikey!r}); refusing to key it.",
+        )
+    # Standardization can emit a canonical SMILES that RDKit itself cannot read back.
+    # Uncharging a malformed input is one route: the B3DB row
+    # ``CCCCCN(C)CCC(O)([P+](=O)O)P(=O)(O)O`` parses, and comes back out as
+    # ``[PH+](=O)=O``, which MolFromSmiles then rejects.  Every consumer treats
+    # ``structure.smiles`` as parseable -- featurization re-parses it on every run --
+    # so a structure that cannot survive its own round trip is a rejection here rather
+    # than a crash hours into a campaign.
+    if Chem.MolFromSmiles(structure.smiles) is None:
+        return _Rejected(
+            RejectionReason.SANITIZATION_FAILED,
+            f"standardizing {smiles!r} produced {structure.smiles!r}, which RDKit "
+            "cannot parse back; refusing to emit a SMILES that does not round-trip.",
+        )
+    return _Accepted(structure)
+
+
 def validate(smiles: str) -> ValidationResult:
     """Validate a SMILES string without standardizing.
 
@@ -148,7 +191,7 @@ def validate(smiles: str) -> ValidationResult:
             RejectionReason.MIXTURE,
             f"Multiple organic components (mixture): {smiles!r}",
         )
-    return _Accepted(_build_structure(mol))
+    return _structure_or_rejection(mol, smiles)
 
 
 def standardize(smiles: str) -> ValidationResult:
@@ -183,8 +226,20 @@ def standardize(smiles: str) -> ValidationResult:
             f"Multiple organic components (mixture): {smiles!r}",
         )
 
-    parent = _fragment_parent(mol)
-    parent = _TAUTOMER_ENUMERATOR.Canonicalize(parent)
+    # Parsing succeeding does not mean the standardization steps will.  Uncharging can
+    # produce a form RDKit then cannot kekulize -- a charge-separated aromatic ring is
+    # the usual cause -- and the tautomer enumerator raises rather than returning the
+    # input unchanged.  That must come back as a rejection, because this function's
+    # contract is that it never raises on bad input.
+    try:
+        parent = _fragment_parent(mol)
+        parent = _TAUTOMER_ENUMERATOR.Canonicalize(parent)
+    except (ValueError, RuntimeError) as exc:
+        # RDKit's MolSanitizeException hierarchy derives from ValueError.
+        return _Rejected(
+            RejectionReason.SANITIZATION_FAILED,
+            f"RDKit could not standardize {smiles!r}: {type(exc).__name__}: {exc}",
+        )
 
     if parent.GetNumHeavyAtoms() > MAX_HEAVY_ATOMS:
         return _Rejected(
@@ -192,7 +247,7 @@ def standardize(smiles: str) -> ValidationResult:
             f"{parent.GetNumHeavyAtoms()} heavy atoms exceeds limit of {MAX_HEAVY_ATOMS}",
         )
 
-    return _Accepted(_build_structure(parent))
+    return _structure_or_rejection(parent, smiles)
 
 
 def standardize_many(smiles: Iterable[str]) -> list[ValidationResult]:

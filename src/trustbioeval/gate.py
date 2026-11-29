@@ -169,6 +169,7 @@ def evaluate(
                 curve,
                 0.6,
                 errors=_per_row_error(predictions, labels),
+                confidences=confidences,
                 n_bootstrap=n_bootstrap,
                 seed=seed,
             )

@@ -39,6 +39,24 @@ class RiskCoverageCurve:
         self.risks = list(risks)
 
 
+def confidence_from_uncertainty(uncertainty: NDArray[Any]) -> NDArray[Any]:
+    """Turn an uncertainty (bigger = worse) into a confidence (bigger = better).
+
+    ``risk_coverage_curve`` sorts by confidence *descending*, so handing it an
+    uncertainty inverts the curve silently: it then reports the error of the rows the
+    model was least sure about and calls that the error at the highest coverage.  The
+    number stays plausible, which is what makes the mistake expensive -- it was shipped
+    in ``admet_campaign.runner`` while ``admet_api.screening`` converted correctly, so
+    the campaign and the product disagreed about what confidence meant.
+
+    ``1 / (1 + u)`` is order-reversing for ``u >= 0``, which is all the curve needs;
+    negative uncertainties are clamped to 0 rather than allowed to flip the ordering
+    back.
+    """
+    u = np.asarray(uncertainty, dtype=np.float64)
+    return 1.0 / (1.0 + np.maximum(u, 0.0))
+
+
 def risk_coverage_curve(
     errors: NDArray[Any],
     confidences: NDArray[Any],
@@ -77,6 +95,7 @@ def error_at_coverage(
     coverage: float,
     *,
     errors: NDArray[Any] | None = None,
+    confidences: NDArray[Any] | None = None,
     n_bootstrap: int = 1000,
     seed: int,
 ) -> MetricValue:
@@ -86,11 +105,19 @@ def error_at_coverage(
     ``[0, 1]`` raises ``ValueError``.
 
     A CI needs the per-row data, which the curve deliberately does not retain (it holds
-    only what a caller plots).  Pass ``errors`` — the same per-row error array the curve
-    was built from — to get a real bootstrap CI: rows are resampled, the curve is rebuilt
-    from the resampled errors and the caller's confidences, and the interpolated error is
-    recomputed.  Omitting ``errors`` raises ``ValueError``: a metric without a CI must be
-    unrepresentable (docs/SPEC.md non-negotiable 3), not defaulted.
+    only what a caller plots).  Pass ``errors`` and ``confidences`` — the same two arrays
+    the curve was built from — to get a real bootstrap CI: rows are resampled *in pairs*,
+    the curve is rebuilt from the resampled errors ranked by the resampled confidences,
+    and the interpolated error is recomputed.  Omitting either raises ``ValueError``: a
+    metric without a CI must be unrepresentable (docs/SPEC.md non-negotiable 3), not
+    defaulted.
+
+    Resampling the errors alone is wrong and was the original defect here.  Dropping the
+    confidences breaks the pairing, so the statistic becomes the mean error of a random
+    60% of rows -- the overall error rate -- rather than the error over the rows the
+    model was most confident about.  The interval then brackets a different quantity
+    than the point estimate, which is visible as a CI that does not contain its own
+    value.
     """
     if not 0.0 <= coverage <= 1.0:
         raise ValueError(f"coverage must be in [0, 1], got {coverage}")
@@ -100,26 +127,37 @@ def error_at_coverage(
         raise ValueError("curve coverages and risks must have the same length")
     value = float(np.interp(coverage, cov, risk))
 
-    if errors is None:
+    if errors is None or confidences is None:
         raise ValueError(
-            "error_at_coverage needs the per-row errors to bootstrap a CI; "
-            "pass errors=... (docs/SPEC.md non-negotiable 3: no metric without a CI)"
+            "error_at_coverage needs the per-row errors and confidences to bootstrap a "
+            "CI; pass errors=... and confidences=... (docs/SPEC.md non-negotiable 3: no "
+            "metric without a CI)"
         )
     e = np.asarray(errors, dtype=np.float64)
+    c_in = np.asarray(confidences, dtype=np.float64)
     if e.ndim != 1:
         raise ValueError("errors must be 1-D")
+    if e.shape != c_in.shape:
+        raise ValueError(
+            f"length mismatch: {e.shape} errors vs {c_in.shape} confidences; "
+            "pass the same pair used to build the curve"
+        )
     if e.size != cov.size - 1:
         raise ValueError(
             f"errors has {e.size} rows but the curve covers {cov.size - 1}; "
             "pass the same per-row errors used to build the curve"
         )
 
-    def stat(resampled: NDArray[Any]) -> float:
-        cumulative = np.cumsum(resampled) / np.arange(1, resampled.size + 1)
-        c = np.concatenate(([0.0], np.arange(1, resampled.size + 1) / resampled.size))
+    def stat(resampled_errors: NDArray[Any], resampled_conf: NDArray[Any]) -> float:
+        # Rank the resampled rows the way the curve does, so the statistic stays "error
+        # over the most confident rows" rather than "error over an arbitrary subset".
+        order = np.argsort(-resampled_conf, kind="stable")
+        ranked = resampled_errors[order]
+        cumulative = np.cumsum(ranked) / np.arange(1, ranked.size + 1)
+        c = np.concatenate(([0.0], np.arange(1, ranked.size + 1) / ranked.size))
         return float(np.interp(coverage, c, np.concatenate(([0.0], cumulative))))
 
-    ci_low, ci_high = bootstrap_ci(stat, e, n_bootstrap=n_bootstrap, seed=seed)
+    ci_low, ci_high = bootstrap_ci(stat, e, c_in, n_bootstrap=n_bootstrap, seed=seed)
     return MetricValue(
         name="error_at_coverage",
         value=value,

@@ -1,0 +1,48 @@
+{
+  "endpoint": "plasma_protein_binding",
+  "unit": "% bound",
+  "task": "regression",
+  "split_kind": "temporal",
+  "dataset_digest": "5024ac6c3dfcc82e9c9b59a3d38f23f6ab708467665a5ad39e306525ca2bd6ed",
+  "n_rows": 1980,
+  "n_test_rows": 396,
+  "seeds": [
+    11,
+    23,
+    37
+  ],
+  "model_version": "branch_b-lightgbm-maplight-v1",
+  "lgbm_params": {
+    "n_estimators": 1200,
+    "num_leaves": 63,
+    "learning_rate": 0.02,
+    "n_jobs": -1,
+    "deterministic": true,
+    "force_row_wise": true
+  },
+  "capacity_selected_by_nested_cv": {
+    "n_estimators": 1200,
+    "num_leaves": 63,
+    "learning_rate": 0.02
+  },
+  "n_bootstrap": 1000,
+  "n_members": 5,
+  "benchmark_note": "",
+  "campaign_seconds": 821.6,
+  "records": [],
+  "refusals": [
+    {
+      "seed": 11,
+      "reason": "Split has leakage findings at or above warning: [warning] 8 ring scaffold(s) shared across the split; 13/396 test molecule(s) (3.3%) sit on a shared scaffold; [warning] the acyclic scaffold (\"\") is shared across the split: 1/396 test molecule(s) (0.3%) are acyclic"
+    },
+    {
+      "seed": 23,
+      "reason": "Split has leakage findings at or above warning: [warning] 8 ring scaffold(s) shared across the split; 13/396 test molecule(s) (3.3%) sit on a shared scaffold; [warning] the acyclic scaffold (\"\") is shared across the split: 1/396 test molecule(s) (0.3%) are acyclic"
+    },
+    {
+      "seed": 37,
+      "reason": "Split has leakage findings at or above warning: [warning] 8 ring scaffold(s) shared across the split; 13/396 test molecule(s) (3.3%) sit on a shared scaffold; [warning] the acyclic scaffold (\"\") is shared across the split: 1/396 test molecule(s) (0.3%) are acyclic"
+    }
+  ],
+  "across_seeds": []
+}

@@ -1,0 +1,48 @@
+{
+  "endpoint": "logd_chembl",
+  "unit": "log D",
+  "task": "regression",
+  "split_kind": "scaffold",
+  "dataset_digest": "da015ee1e2090a8507cb8022121985558267db10f696037442ce990e96c09910",
+  "n_rows": 20611,
+  "n_test_rows": 4121,
+  "seeds": [
+    11,
+    23,
+    37
+  ],
+  "model_version": "branch_b-lightgbm-maplight-v1",
+  "lgbm_params": {
+    "n_estimators": 600,
+    "num_leaves": 31,
+    "learning_rate": 0.05,
+    "n_jobs": -1,
+    "deterministic": true,
+    "force_row_wise": true
+  },
+  "capacity_selected_by_nested_cv": {
+    "n_estimators": 600,
+    "num_leaves": 31,
+    "learning_rate": 0.05
+  },
+  "n_bootstrap": 1000,
+  "n_members": 5,
+  "benchmark_note": "",
+  "campaign_seconds": 8137.7,
+  "records": [],
+  "refusals": [
+    {
+      "seed": 11,
+      "reason": "Split has leakage findings at or above warning: [warning] 175 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.9725)"
+    },
+    {
+      "seed": 23,
+      "reason": "Split has leakage findings at or above warning: [warning] 175 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.9725)"
+    },
+    {
+      "seed": 37,
+      "reason": "Split has leakage findings at or above warning: [warning] 175 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.9725)"
+    }
+  ],
+  "across_seeds": []
+}

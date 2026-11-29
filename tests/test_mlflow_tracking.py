@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any
+from pathlib import Path
+from typing import Any
 
 import pytest
 
 from admet_api.screening import ScreeningRequest
 from admet_api.tracking import tracked_screening
-from admet_campaign.runner import CampaignConfig, EndpointRecord, RefusalRecord
+from admet_campaign.runner import CampaignConfig, EndpointRecord, RefusalRecord, RepairTrace
 from admet_campaign.tracking import (
     EXPERIMENT_NAME,
     MLflowCampaignTracker,
@@ -39,9 +40,6 @@ from trustbioeval.types import (
     Severity,
 )
 
-if TYPE_CHECKING:
-    from pathlib import Path
-
 
 @pytest.fixture
 def local_tracking(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
@@ -53,7 +51,7 @@ def local_tracking(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     return mlflow
 
 
-def _config() -> CampaignConfig:
+def _config(*, repair_leakage: bool = False) -> CampaignConfig:
     return CampaignConfig(
         split_kind=SplitKind.SCAFFOLD,
         seeds=(17, 18, 19),
@@ -61,6 +59,7 @@ def _config() -> CampaignConfig:
         lgbm_params=TEST_SCALE_LGBM_PARAMS,
         feature_builder=ecfp_counts,
         n_bootstrap=40,
+        repair_leakage=repair_leakage,
     )
 
 
@@ -169,6 +168,48 @@ class TestGatedRunLogging:
         assert params["leakage_finding_0_severity"] == "warning"
         assert params["leakage_checks_run"] == "structure_key,near_duplicate,scaffold"
 
+    def test_repair_configuration_and_trace_are_logged_as_provenance(
+        self, local_tracking: Any
+    ) -> None:
+        trace = RepairTrace(
+            enabled=True,
+            attempted=True,
+            applied=True,
+            status="repaired",
+            n_test_before=32,
+            n_test_after=31,
+            removed_test_indices=(7,),
+            removed_by_reason={"near_duplicate": 1, "scaffold_shared": 0},
+            pre_repair_findings=(
+                LeakageFinding(
+                    kind="near_duplicate",
+                    severity=Severity.WARNING,
+                    message="planted crossing",
+                    count=1,
+                ),
+            ),
+            max_repair_fraction=0.1,
+        )
+        MLflowCampaignTracker().record(
+            replace(_record(), repair=trace),
+            config=_config(repair_leakage=True),
+        )
+        run = _runs(local_tracking)[0]
+        assert run.data.params["repair_leakage"] == "True"
+        assert run.data.params["max_repair_fraction"] == "0.1"
+        assert run.data.tags["repair.status"] == "repaired"
+        assert run.data.tags["repair.applied"] == "true"
+
+        from mlflow import MlflowClient
+
+        artifact = MlflowClient(tracking_uri=local_tracking.get_tracking_uri()).download_artifacts(
+            run.info.run_id, "repair_trace.json"
+        )
+        payload = json.loads(Path(artifact).read_text(encoding="utf-8"))
+        assert payload["removed_test_indices"] == [7]
+        assert payload["removed_by_reason"] == {"near_duplicate": 1, "scaffold_shared": 0}
+        assert payload["pre_repair_findings"][0]["message"] == "planted crossing"
+
 
 class TestRefusalLogging:
     def test_a_campaign_refusal_is_logged_with_its_reason(self, local_tracking: Any) -> None:
@@ -181,11 +222,34 @@ class TestRefusalLogging:
             digest=DatasetDigest(algorithm="sha256", hexdigest="b" * 64, n_rows=100),
             reason="Split has leakage findings at or above warning: planted crossing",
         )
-        MLflowCampaignTracker().refusal(refusal, config=_config())
+        repair = RepairTrace(
+            enabled=True,
+            attempted=True,
+            applied=False,
+            status="cap_refused",
+            n_test_before=32,
+            n_test_after=32,
+            removed_test_indices=(1, 4, 9, 15, 20),
+            removed_by_reason={"near_duplicate": 5, "scaffold_shared": 0},
+            pre_repair_findings=(),
+            max_repair_fraction=0.1,
+        )
+        refusal = replace(refusal, repair=repair)
+        MLflowCampaignTracker().refusal(refusal, config=_config(repair_leakage=True))
         runs = _runs(local_tracking)
         assert len(runs) == 1
         assert runs[0].data.tags["run.outcome"] == "refused"
         assert runs[0].data.tags["refusal.reason"] == refusal.reason
+        assert runs[0].data.tags["repair.status"] == "cap_refused"
+        assert runs[0].data.params["repair_leakage"] == "True"
+        from mlflow import MlflowClient
+
+        artifact = MlflowClient(tracking_uri=local_tracking.get_tracking_uri()).download_artifacts(
+            runs[0].info.run_id, "repair_trace.json"
+        )
+        payload = json.loads(Path(artifact).read_text(encoding="utf-8"))
+        assert payload["candidate_removed_test_rows"] == 5
+        assert payload["removed_test_rows"] == 0
 
     def test_a_screened_refusal_is_logged_and_reraised(
         self, local_tracking: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

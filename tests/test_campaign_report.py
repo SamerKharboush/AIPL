@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from admet_campaign.report import render_campaign
-from admet_campaign.runner import CampaignConfig, RefusalRecord, run_campaign
+from admet_campaign.runner import CampaignConfig, RefusalRecord, RepairTrace, run_campaign
 from admet_campaign.sources import LocalCsvSource
 from admet_models.types import TaskType
 from chemops.features import ecfp_counts
@@ -84,8 +84,45 @@ class TestTable:
         assert "expected_calibration_error=" in markdown
         assert "conformal_coverage=" in markdown
 
+    def test_repair_is_disclosed_on_result_rows(self, synthetic_campaign: CampaignResult) -> None:
+        first = synthetic_campaign.records[0]
+        repair = RepairTrace(
+            enabled=True,
+            attempted=True,
+            applied=True,
+            status="repaired",
+            n_test_before=32,
+            n_test_after=31,
+            removed_test_indices=(4,),
+            removed_by_reason={"near_duplicate": 1, "scaffold_shared": 0},
+            pre_repair_findings=(),
+            max_repair_fraction=0.1,
+        )
+        campaign = replace(
+            synthetic_campaign,
+            records=(replace(first, repair=repair),),
+        )
+
+        markdown = render_campaign(campaign)
+
+        assert "| Repair |" in markdown
+        assert "repaired; enabled=true; attempted=true; applied=true; removed=1/32" in markdown
+        assert "candidates=1 (3.12%); reasons=near_duplicate=1, scaffold_shared=0" in markdown
+
     def test_refusals_are_rendered_not_dropped(self, synthetic_campaign: CampaignResult) -> None:
         first = synthetic_campaign.records[0]
+        repair = RepairTrace(
+            enabled=True,
+            attempted=True,
+            applied=False,
+            status="cap_refused",
+            n_test_before=32,
+            n_test_after=32,
+            removed_test_indices=(2, 8, 11, 13, 17),
+            removed_by_reason={"near_duplicate": 5, "scaffold_shared": 0},
+            pre_repair_findings=(),
+            max_repair_fraction=0.1,
+        )
         campaign = replace(
             synthetic_campaign,
             refusals=(
@@ -97,12 +134,15 @@ class TestTable:
                     model_version=first.model_version,
                     digest=first.digest,
                     reason="Split has leakage findings at or above warning: planted crossing",
+                    repair=repair,
                 ),
             ),
         )
         markdown = render_campaign(campaign)
         assert "synthetic_leaky" in markdown
         assert "REFUSED: Split has leakage findings" in markdown
+        assert "repair: cap_refused; enabled=true; attempted=true; applied=false" in markdown
+        assert "removed=0/32; candidates=5 (15.62%)" in markdown
 
 
 class TestModelCard:

@@ -31,9 +31,13 @@ RESEARCH_STATEMENT = (
     "or clinical assessment."
 )
 NOT_BENCHMARKED_STATEMENT = (
-    "The underlying models are NOT YET BENCHMARKED on any real endpoint. Every number in "
-    "this report is a model output, not validated accuracy. No accuracy figure or "
-    "leaderboard comparison is claimed here."
+    "The model behind this report is NOT BENCHMARKED: it was fitted on the corpus you "
+    "supplied, with the hyperparameters you supplied, and nothing here measures how "
+    "accurate it is. Every number in this report is a model output, not validated "
+    "accuracy. The *method* has been benchmarked separately on real endpoints "
+    "(docs/benchmark/RESULTS.md), where the leakage gate refused most of the runs; those "
+    "figures describe those corpora and do not transfer to this one. No accuracy figure "
+    "or leaderboard comparison is claimed here."
 )
 STATUS_BANNERS: tuple[str, ...] = (
     RESEARCH_STATEMENT,

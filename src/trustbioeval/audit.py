@@ -220,6 +220,48 @@ def check_near_duplicates(
     carries and overstate similarity between molecules that share substructures at
     different frequencies.
 
+    The scoring itself lives in :func:`near_duplicate_pairs`, shared with the opt-in
+    repair pass so the repair can never use a different metric or comparison operator.
+    This function only turns the pairs into the audit finding.
+    """
+    pairs = near_duplicate_pairs(train_fingerprints, test_fingerprints, threshold=threshold)
+    if not pairs:
+        return []
+
+    hits_i = [i for i, _, _ in pairs]
+    hits_j = [j for _, j, _ in pairs]
+    hits_s = [s for _, _, s in pairs]
+    ranked = sorted(range(len(hits_s)), key=lambda k: -hits_s[k])
+    examples = [
+        f"train[{hits_i[k]}] vs test[{hits_j[k]}]: {hits_s[k]:.4f}" for k in ranked[:_MAX_EXAMPLES]
+    ]
+    return [
+        LeakageFinding(
+            kind="near_duplicate",
+            severity=Severity.WARNING,
+            message=(
+                f"{len(ranked)} cross-boundary pair(s) exceed count-Tanimoto {threshold} "
+                f"(max {hits_s[ranked[0]]:.4f})"
+            ),
+            count=len(ranked),
+            examples=examples,
+        )
+    ]
+
+
+def near_duplicate_pairs(
+    train_fingerprints: NDArray[Any],
+    test_fingerprints: NDArray[Any],
+    *,
+    threshold: float = 0.85,
+) -> list[tuple[int, int, float]]:
+    """Return ``(train_index, test_index, count_tanimoto)`` pairs above `threshold`.
+
+    This is the single count-Tanimoto implementation behind both
+    :func:`check_near_duplicates` and the repair pass in ``trustbioeval.repair``.  Pair
+    order is the original encounter order (chunked training rows, then ``np.nonzero``
+    row-major order), so the audit's top-5 examples and message stay byte-identical.
+
     **Algorithm.**  A single chunked boolean matmul computes the shared-bit count for
     every pair.  The chunk size is ``_MAX_PAIRS_CELLS // n_test`` rows, so the temporary
     is a few MB regardless of boundary size.  No Python-level pair loop runs.
@@ -264,9 +306,7 @@ def check_near_duplicates(
     test_bits_f = test_bits.astype(np.float32)
     chunk = max(1, _MAX_PAIRS_CELLS // max(1, n_test))
 
-    hits_i: list[int] = []
-    hits_j: list[int] = []
-    hits_s: list[float] = []
+    pairs: list[tuple[int, int, float]] = []
 
     for start_row in range(0, n_train, chunk):
         end_row = min(start_row + chunk, n_train)
@@ -281,9 +321,7 @@ def check_near_duplicates(
             sims = np.where(denom > 0, shared / denom, 0.0)
             bi, bj = np.nonzero(sims > threshold)
             for i_local, j in zip(bi, bj, strict=True):
-                hits_i.append(int(i_local) + start_row)
-                hits_j.append(int(j))
-                hits_s.append(float(sims[i_local, j]))
+                pairs.append((int(i_local) + start_row, int(j), float(sims[i_local, j])))
         else:
             # Count fingerprints: exact-score every pair with at least one shared bit.
             bi, bj = np.nonzero(shared > 0)
@@ -297,29 +335,9 @@ def check_near_duplicates(
                 union = np.maximum(a, b).sum(axis=1)
                 sims = np.where(union > 0, inter / union, 0.0)
                 for idx in np.flatnonzero(sims > threshold):
-                    hits_i.append(int(i_idx[idx]))
-                    hits_j.append(int(j_idx[idx]))
-                    hits_s.append(float(sims[idx]))
+                    pairs.append((int(i_idx[idx]), int(j_idx[idx]), float(sims[idx])))
 
-    if not hits_i:
-        return []
-
-    ranked = sorted(range(len(hits_s)), key=lambda k: -hits_s[k])
-    examples = [
-        f"train[{hits_i[k]}] vs test[{hits_j[k]}]: {hits_s[k]:.4f}" for k in ranked[:_MAX_EXAMPLES]
-    ]
-    return [
-        LeakageFinding(
-            kind="near_duplicate",
-            severity=Severity.WARNING,
-            message=(
-                f"{len(ranked)} cross-boundary pair(s) exceed count-Tanimoto {threshold} "
-                f"(max {hits_s[ranked[0]]:.4f})"
-            ),
-            count=len(ranked),
-            examples=examples,
-        )
-    ]
+    return pairs
 
 
 def check_scaffold_overlap(

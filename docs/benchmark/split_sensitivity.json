@@ -1,0 +1,77 @@
+{
+  "bbb_penetration": {
+    "endpoint": "bbb_penetration",
+    "task": "binary",
+    "dataset_digest": "755145a506c9e0342e62719b0d51287e9d5afce4164694a806895d5ebe3f145c",
+    "n_rows": 1906,
+    "seed": 11,
+    "lgbm_params": {
+      "n_estimators": 600,
+      "num_leaves": 31,
+      "learning_rate": 0.05
+    },
+    "fractions": {
+      "test_fraction": 0.2,
+      "validation_fraction": 0.0,
+      "calibration_fraction": 0.3
+    },
+    "near_duplicate_threshold": 0.85,
+    "arms": [
+      {
+        "split": "scaffold",
+        "n_train": 953,
+        "n_test": 381,
+        "primary_metric": "auroc",
+        "primary_value": 0.7526923076923078,
+        "conformal_coverage_overall": 0.8713910761154856,
+        "conformal_coverage_by_class": {
+          "0": 0.5714285714285714,
+          "1": 0.9230769230769231
+        },
+        "audit_clean": false,
+        "audit_findings": [
+          {
+            "kind": "near_duplicate",
+            "severity": "warning",
+            "message": "2 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.9231)",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "split": "random",
+        "n_train": 953,
+        "n_test": 381,
+        "primary_metric": "auroc",
+        "primary_value": 0.9299186855562076,
+        "conformal_coverage_overall": 0.9028871391076115,
+        "conformal_coverage_by_class": {
+          "0": 0.8734177215189873,
+          "1": 0.9105960264900662
+        },
+        "audit_clean": false,
+        "audit_findings": [
+          {
+            "kind": "near_duplicate",
+            "severity": "warning",
+            "message": "14 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.9538)",
+            "count": 14
+          },
+          {
+            "kind": "scaffold_overlap",
+            "severity": "warning",
+            "message": "104 ring scaffold(s) shared across the split; 194/381 test molecule(s) (50.9%) sit on a shared scaffold",
+            "count": 194
+          },
+          {
+            "kind": "scaffold_overlap_acyclic",
+            "severity": "warning",
+            "message": "the acyclic scaffold (\"\") is shared across the split: 19/381 test molecule(s) (5.0%) are acyclic",
+            "count": 19
+          }
+        ]
+      }
+    ],
+    "reading": "Only the split differs between the arms. A random split of a real ADMET corpus scores far better and is refused by the leakage audit; the scaffold number is the one this platform reports. Nothing from the random arm is written to docs/benchmark/results or served by the API."
+  }
+}

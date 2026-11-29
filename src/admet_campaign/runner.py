@@ -11,7 +11,7 @@ A gate refusal is an output, not a log line.  ``run_campaign`` records it and mo
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -28,7 +28,15 @@ from chemops.types import SplitKind, _Accepted
 from trustbioeval.audit import audit_split
 from trustbioeval.gate import evaluate
 from trustbioeval.metrics import MIN_SURVIVING_RESAMPLES
-from trustbioeval.types import EvaluationResult, LeakageAuditError
+from trustbioeval.repair import repair_test_set
+from trustbioeval.risk_coverage import confidence_from_uncertainty
+from trustbioeval.types import (
+    EvaluationResult,
+    LeakageAuditError,
+    LeakageFinding,
+    LeakageReport,
+    Severity,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -46,6 +54,40 @@ class _AuditKey:
 
     full: str
     skeleton: str
+
+
+@dataclass(frozen=True)
+class RepairTrace:
+    """What the runner did about leakage repair for one seed.
+
+    ``status`` is one of ``not_needed``, ``repaired``, ``cap_refused`` or ``still_dirty``.
+    ``removed_test_indices`` are the repair candidate's positions in the original test
+    array; they are only applied when ``applied`` is true.
+    """
+
+    enabled: bool
+    attempted: bool
+    applied: bool
+    status: str
+    n_test_before: int
+    n_test_after: int
+    removed_test_indices: tuple[int, ...]
+    removed_by_reason: Mapping[str, int]
+    pre_repair_findings: tuple[LeakageFinding, ...]
+    max_repair_fraction: float
+
+    @property
+    def fraction_removed(self) -> float:
+        """Removed (or candidate) fraction of the test set, with no division by zero."""
+        return len(self.removed_test_indices) / self.n_test_before if self.n_test_before else 0.0
+
+
+class _LeakageRefusalError(LeakageAuditError):
+    """A gate refusal carrying the repair assessment for that seed."""
+
+    def __init__(self, message: str, *, repair: RepairTrace) -> None:
+        super().__init__(message)
+        self.repair = repair
 
 
 @dataclass(frozen=True)
@@ -73,6 +115,10 @@ class CampaignConfig:
     calibration_fraction: float = 0.3
     fingerprint_bits: int = 512
     near_duplicate_threshold: float = 0.85
+    repair_leakage: bool = False
+    """Opt-in only.  Refusal stays the default protocol; repair must be disclosed."""
+    max_repair_fraction: float = 0.10
+    """A larger trim changes what population the test set represents, so it refuses."""
 
     def __post_init__(self) -> None:
         require_lgbm_params(self.lgbm_params)
@@ -92,6 +138,10 @@ class CampaignConfig:
             )
         if self.n_members < 2:
             raise ValueError(f"n_members must be >= 2 for an ensemble spread, got {self.n_members}")
+        if not 0.0 <= self.max_repair_fraction <= 1.0:
+            raise ValueError(
+                f"max_repair_fraction must be in [0, 1], got {self.max_repair_fraction}"
+            )
 
 
 @dataclass(frozen=True)
@@ -107,6 +157,7 @@ class EndpointRecord:
     digest: DatasetDigest
     branch_artifact_version: str
     result: EvaluationResult
+    repair: RepairTrace | None = None
 
     def __post_init__(self) -> None:
         require_lgbm_params(self.lgbm_params)
@@ -143,6 +194,7 @@ class RefusalRecord:
     model_version: str
     digest: DatasetDigest
     reason: str
+    repair: RepairTrace | None = None
 
     def __post_init__(self) -> None:
         if not self.reason.strip():
@@ -202,6 +254,17 @@ def _dates(rows: Sequence[Any]) -> list[str]:
             )
         validated.append(row.date)
     return validated
+
+
+def _blocking_details(report: LeakageReport) -> str:
+    """The findings that make a gate refuse, in the gate's own order."""
+    order = (Severity.INFO, Severity.WARNING, Severity.CRITICAL)
+    blocking = [
+        finding
+        for finding in report.findings
+        if order.index(finding.severity) >= order.index(Severity.WARNING)
+    ]
+    return "; ".join(f"[{f.severity.value}] {f.message}" for f in blocking)
 
 
 def _make_split(
@@ -270,8 +333,10 @@ def run_endpoint(
         raise ValueError("split has an empty train, calibration or test set")
 
     keys = [structure_key(structure) for structure in structures]
+    train_keys = [_AuditKey(keys[i].full, keys[i].skeleton) for i in train_idx]
     fingerprints = ecfp_counts(structures, n_bits=config.fingerprint_bits)
     scaffolds = [bemis_murcko_scaffold(structure) for structure in structures]
+    dates = _dates(corpus.rows) if config.split_kind is SplitKind.TEMPORAL else None
     audit_inputs: dict[str, Any] = {
         "train_fingerprints": fingerprints[train_idx],
         "test_fingerprints": fingerprints[test_idx],
@@ -279,15 +344,83 @@ def run_endpoint(
         "scaffold_smiles_train": [scaffolds[i] for i in train_idx],
         "scaffold_smiles_test": [scaffolds[i] for i in test_idx],
     }
-    if config.split_kind is SplitKind.TEMPORAL:
-        dates = _dates(corpus.rows)
+    if dates is not None:
         audit_inputs["train_dates"] = [dates[i] for i in train_idx]
         audit_inputs["test_dates"] = [dates[i] for i in test_idx]
     leakage_report = audit_split(
-        [_AuditKey(keys[i].full, keys[i].skeleton) for i in train_idx],
+        train_keys,
         [_AuditKey(keys[i].full, keys[i].skeleton) for i in test_idx],
         **audit_inputs,
     )
+
+    repair = RepairTrace(
+        enabled=config.repair_leakage,
+        attempted=False,
+        applied=False,
+        status="not_needed",
+        n_test_before=len(test_idx),
+        n_test_after=len(test_idx),
+        removed_test_indices=(),
+        removed_by_reason={"near_duplicate": 0, "scaffold_shared": 0},
+        pre_repair_findings=(),
+        max_repair_fraction=config.max_repair_fraction,
+    )
+    if config.repair_leakage and not leakage_report.is_clean(Severity.WARNING):
+        outcome = repair_test_set(
+            train_fingerprints=fingerprints[train_idx],
+            test_fingerprints=fingerprints[test_idx],
+            train_scaffolds=[scaffolds[i] for i in train_idx],
+            test_scaffolds=[scaffolds[i] for i in test_idx],
+            near_duplicate_threshold=config.near_duplicate_threshold,
+            repair_scaffolds=True,
+        )
+        pre_findings = tuple(leakage_report.findings)
+        within_cap = outcome.n_test_after >= outcome.n_test_before * (
+            1.0 - config.max_repair_fraction
+        )
+        repair = RepairTrace(
+            enabled=True,
+            attempted=True,
+            applied=within_cap,
+            status="repaired" if within_cap else "cap_refused",
+            n_test_before=outcome.n_test_before,
+            n_test_after=outcome.n_test_after if within_cap else outcome.n_test_before,
+            removed_test_indices=outcome.removed_test_indices,
+            removed_by_reason=outcome.removed_by_reason,
+            pre_repair_findings=pre_findings,
+            max_repair_fraction=config.max_repair_fraction,
+        )
+        if not within_cap:
+            fraction = len(outcome.removed_test_indices) / outcome.n_test_before
+            raise _LeakageRefusalError(
+                f"Leakage repair refused: removing {len(outcome.removed_test_indices)}/"
+                f"{outcome.n_test_before} test rows ({fraction:.2%}) exceeds "
+                f"max_repair_fraction {config.max_repair_fraction:.2%}. "
+                f"Pre-repair findings: {_blocking_details(leakage_report)}",
+                repair=repair,
+            )
+
+        if outcome.removed_test_indices:
+            removed = set(outcome.removed_test_indices)
+            test_idx = [i for position, i in enumerate(test_idx) if position not in removed]
+            split = replace(split, test=tuple(test_idx))
+            audit_inputs["test_fingerprints"] = fingerprints[test_idx]
+            audit_inputs["scaffold_smiles_test"] = [scaffolds[i] for i in test_idx]
+            if dates is not None:
+                audit_inputs["test_dates"] = [dates[i] for i in test_idx]
+            leakage_report = audit_split(
+                train_keys,
+                [_AuditKey(keys[i].full, keys[i].skeleton) for i in test_idx],
+                **audit_inputs,
+            )
+
+        if not leakage_report.is_clean(Severity.WARNING):
+            repair = replace(repair, status="still_dirty", n_test_after=len(test_idx))
+            raise _LeakageRefusalError(
+                "Split still has leakage findings at or above warning after repair: "
+                f"{_blocking_details(leakage_report)}",
+                repair=repair,
+            )
 
     endpoint = Endpoint(
         name=corpus.endpoint_name,
@@ -309,7 +442,12 @@ def run_endpoint(
     )
     predictions = model.predict_with_uncertainty(features[test_idx])
     point: NDArray[Any] = np.asarray([p.value for p in predictions], dtype=np.float64)
-    confidence: NDArray[Any] = np.asarray([p.uncertainty for p in predictions], dtype=np.float64)
+    # The gate's risk-coverage curve ranks by confidence descending, so the ensemble's
+    # uncertainty has to be inverted first.  Passing the raw uncertainty here reported
+    # the error over the model's *least* confident rows as its error at coverage.
+    confidence: NDArray[Any] = confidence_from_uncertainty(
+        np.asarray([p.uncertainty for p in predictions], dtype=np.float64)
+    )
 
     gate_inputs: dict[str, Any] = {"confidences": confidence}
     if corpus.task_type is TaskType.BINARY:
@@ -329,19 +467,22 @@ def run_endpoint(
         gate_inputs["lower"] = np.asarray([interval[0] for interval in intervals], dtype=np.float64)
         gate_inputs["upper"] = np.asarray([interval[1] for interval in intervals], dtype=np.float64)
 
-    result = evaluate(
-        predictions=point,
-        labels=labels[test_idx],
-        split=split,
-        leakage_report=leakage_report,
-        digest=corpus.digest,
-        split_kind=config.split_kind.value,
-        seed=seed,
-        model_version=config.model_version,
-        task=task,
-        n_bootstrap=config.n_bootstrap,
-        **gate_inputs,
-    )
+    try:
+        result = evaluate(
+            predictions=point,
+            labels=labels[test_idx],
+            split=split,
+            leakage_report=leakage_report,
+            digest=corpus.digest,
+            split_kind=config.split_kind.value,
+            seed=seed,
+            model_version=config.model_version,
+            task=task,
+            n_bootstrap=config.n_bootstrap,
+            **gate_inputs,
+        )
+    except LeakageAuditError as exc:
+        raise _LeakageRefusalError(str(exc), repair=repair) from exc
     record = EndpointRecord(
         endpoint_name=corpus.endpoint_name,
         task=task,
@@ -352,6 +493,7 @@ def run_endpoint(
         digest=corpus.digest,
         branch_artifact_version=model.model_version,
         result=result,
+        repair=repair,
     )
     if tracker is not None:
         tracker.record(record, config=config)
@@ -392,6 +534,7 @@ def run_campaign(
                     model_version=config.model_version,
                     digest=corpus.digest,
                     reason=str(exc),
+                    repair=exc.repair if isinstance(exc, _LeakageRefusalError) else None,
                 )
                 refusals.append(refusal)
                 if tracker is not None:

@@ -1,0 +1,53 @@
+{
+  "endpoint": "bbb_penetration_b3db",
+  "unit": "",
+  "task": "binary",
+  "split_kind": "scaffold",
+  "dataset_digest": "fbcec90e559ef454ea445c9df178f4b81882942e3c20636943b46857b7ee5288",
+  "n_rows": 3935,
+  "n_test_rows": 787,
+  "repair": {
+    "enabled": false,
+    "max_repair_fraction": 0.1,
+    "per_seed": []
+  },
+  "seeds": [
+    11,
+    23,
+    37
+  ],
+  "model_version": "branch_b-lightgbm-maplight-v1",
+  "lgbm_params": {
+    "n_estimators": 600,
+    "num_leaves": 63,
+    "learning_rate": 0.05,
+    "n_jobs": -1,
+    "deterministic": true,
+    "force_row_wise": true
+  },
+  "capacity_selected_by_nested_cv": {
+    "n_estimators": 600,
+    "num_leaves": 63,
+    "learning_rate": 0.05
+  },
+  "n_bootstrap": 1000,
+  "n_members": 5,
+  "benchmark_note": "Independent of the Martins set; supports an external-corpus check.",
+  "campaign_seconds": 2087.3,
+  "records": [],
+  "refusals": [
+    {
+      "seed": 11,
+      "reason": "Split has leakage findings at or above warning: [warning] 2 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.9231)"
+    },
+    {
+      "seed": 23,
+      "reason": "Split has leakage findings at or above warning: [warning] 2 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.9231)"
+    },
+    {
+      "seed": 37,
+      "reason": "Split has leakage findings at or above warning: [warning] 2 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.9231)"
+    }
+  ],
+  "across_seeds": []
+}

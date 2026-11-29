@@ -1,0 +1,457 @@
+{
+  "raw_root": "raw_data",
+  "endpoints": [
+    {
+      "endpoint": "ames_mutagenicity",
+      "csv": "data/raw/ames_mutagenicity.csv",
+      "task": "binary",
+      "unit": "",
+      "dataset_digest": "7bca686ca7d0bd34905ebebcfffd699433ecd82c4ee8b12205b33c9b02f11f1e",
+      "rows": {
+        "raw_measurements": 7617,
+        "rejected_by_chemops": 344,
+        "rejections_by_reason": {
+          "invalid_smiles": 339,
+          "no_organic_component": 5
+        },
+        "replicates_collapsed": 634,
+        "label_conflicts_dropped": 5,
+        "final_structures": 6634,
+        "rows_without_year": 7273
+      },
+      "dates_present": false,
+      "label_summary": {
+        "positives": 3601.0,
+        "negatives": 3033.0,
+        "positive_rate": 0.5428
+      },
+      "sources": {
+        "ames/Xu/xu.csv": "e76203621abca13b69a94c5f6a6b23728ecf84f3e63fc0421f5b7ca804eeb341"
+      },
+      "provenance": "Xu et al. Ames mutagenicity collection: Salmonella typhimurium reverse mutation outcome per compound, labelled mutagen / non-mutagen.",
+      "value_transform": "mutagens -> 1, non-mutagens -> 0.",
+      "replicate_aggregation": "majority label per structure; a tied structure is dropped.",
+      "benchmark_note": "The collection behind TDC's AMES benchmark. Row counts differ after standardization and deduplication, so a published leaderboard number is a reference point, not a like-for-like score."
+    },
+    {
+      "endpoint": "ames_mutagenicity_hansen",
+      "csv": "data/raw/ames_mutagenicity_hansen.csv",
+      "task": "binary",
+      "unit": "",
+      "dataset_digest": "cd10e09890e7c43fceba4df3d87feb7729ec7d01c224d034675760b725213ae7",
+      "rows": {
+        "raw_measurements": 6512,
+        "rejected_by_chemops": 10,
+        "rejections_by_reason": {
+          "invalid_smiles": 6,
+          "no_organic_component": 3,
+          "too_large": 1
+        },
+        "replicates_collapsed": 12,
+        "label_conflicts_dropped": 3,
+        "final_structures": 6487,
+        "rows_without_year": 6502
+      },
+      "dates_present": false,
+      "label_summary": {
+        "positives": 3488.0,
+        "negatives": 2999.0,
+        "positive_rate": 0.5377
+      },
+      "sources": {
+        "ames/benchmark/smiles_cas_N6512.smi": "0ad9d463f72e0de0d285ea2a5cff0e81f7f28552dcecf6afd8d9a67e43100b5b"
+      },
+      "provenance": "Hansen et al. Ames benchmark (N=6512): an independently assembled mutagenicity set, used here as a second corpus for the same endpoint.",
+      "value_transform": "label column used as-is (0/1).",
+      "replicate_aggregation": "majority label per structure; a tied structure is dropped.",
+      "benchmark_note": "Independent of the Xu collection, so it supports an external-corpus check on the same endpoint rather than only an internal split."
+    },
+    {
+      "endpoint": "bbb_penetration",
+      "csv": "data/raw/bbb_penetration.csv",
+      "task": "binary",
+      "unit": "",
+      "dataset_digest": "755145a506c9e0342e62719b0d51287e9d5afce4164694a806895d5ebe3f145c",
+      "rows": {
+        "raw_measurements": 2039,
+        "rejected_by_chemops": 21,
+        "rejections_by_reason": {
+          "mixture": 19,
+          "no_organic_component": 1,
+          "sanitization_failed": 1
+        },
+        "replicates_collapsed": 98,
+        "label_conflicts_dropped": 14,
+        "final_structures": 1906,
+        "rows_without_year": 2018
+      },
+      "dates_present": false,
+      "label_summary": {
+        "positives": 1457.0,
+        "negatives": 449.0,
+        "positive_rate": 0.7644
+      },
+      "sources": {
+        "bbb/bbb_martins.tab": "eb32676c7bf6e2bcd98b7625186bbb2ba4e4644c1d1468dfa18b6be665bd5e98"
+      },
+      "provenance": "Martins et al. blood-brain-barrier penetration set: binary BBB+ / BBB- label per compound.",
+      "value_transform": "label column used as-is (0/1).",
+      "replicate_aggregation": "majority label per structure; a tied structure is dropped.",
+      "benchmark_note": "The collection behind TDC's BBB_Martins benchmark. Row counts differ after standardization and deduplication, so a published leaderboard number is a reference point, not a like-for-like score."
+    },
+    {
+      "endpoint": "bbb_penetration_b3db",
+      "csv": "data/raw/bbb_penetration_b3db.csv",
+      "task": "binary",
+      "unit": "",
+      "dataset_digest": "fbcec90e559ef454ea445c9df178f4b81882942e3c20636943b46857b7ee5288",
+      "rows": {
+        "raw_measurements": 7807,
+        "rejected_by_chemops": 25,
+        "rejections_by_reason": {
+          "invalid_smiles": 2,
+          "mixture": 10,
+          "no_organic_component": 8,
+          "sanitization_failed": 1,
+          "unsupported_element": 4
+        },
+        "replicates_collapsed": 3780,
+        "label_conflicts_dropped": 67,
+        "final_structures": 3935,
+        "rows_without_year": 7782
+      },
+      "dates_present": false,
+      "label_summary": {
+        "positives": 2489.0,
+        "negatives": 1446.0,
+        "positive_rate": 0.6325
+      },
+      "sources": {
+        "bbb/classification_extended_test.csv": "e5beb60951cc33c523fd676bad61888ea45003ed6d4da0a2b24722d4ceeecefa"
+      },
+      "provenance": "B3DB blood-brain-barrier database, classification subset: a larger, independently curated BBB set.",
+      "value_transform": "value column used as-is (0/1).",
+      "replicate_aggregation": "majority label per structure; a tied structure is dropped.",
+      "benchmark_note": "Independent of the Martins set; supports an external-corpus check."
+    },
+    {
+      "endpoint": "lipophilicity_logd74",
+      "csv": "data/raw/lipophilicity_logd74.csv",
+      "task": "regression",
+      "unit": "log D (octanol/water, pH 7.4)",
+      "dataset_digest": "58b6b17989cbc9b874761b49459a1df6f92986fff869b210dd3acca75bb8269d",
+      "rows": {
+        "raw_measurements": 4132,
+        "rejected_by_chemops": 0,
+        "rejections_by_reason": {},
+        "replicates_collapsed": 30,
+        "label_conflicts_dropped": 0,
+        "final_structures": 4102,
+        "rows_without_year": 4132
+      },
+      "dates_present": false,
+      "label_summary": {
+        "min": -1.5,
+        "median": 2.37,
+        "max": 4.5,
+        "stdev": 1.2
+      },
+      "sources": {
+        "logd/LogD_AZ_raw_data.csv": "727253f16de6dfa99d345d283e1d8b1192f6151f35ddbe23173af546409d3ceb"
+      },
+      "provenance": "AstraZeneca LogD7.4 measurements deposited in ChEMBL: octanol/water distribution coefficient at pH 7.4.",
+      "value_transform": "AZ_LogD7.4 used directly. The SLogD column in the same file is a prediction and is never read.",
+      "replicate_aggregation": "median per structure.",
+      "benchmark_note": "The collection behind TDC's Lipophilicity_AstraZeneca benchmark. Row counts differ after standardization and deduplication, so a published leaderboard number is a reference point, not a like-for-like score."
+    },
+    {
+      "endpoint": "aqueous_solubility_esol",
+      "csv": "data/raw/aqueous_solubility_esol.csv",
+      "task": "regression",
+      "unit": "log S (mol/L)",
+      "dataset_digest": "07dd44a8449fd280dc8282f9959194fe2c97b37d81f4d9db4532b20e1704dccf",
+      "rows": {
+        "raw_measurements": 1144,
+        "rejected_by_chemops": 0,
+        "rejections_by_reason": {},
+        "replicates_collapsed": 29,
+        "label_conflicts_dropped": 0,
+        "final_structures": 1115,
+        "rows_without_year": 1144
+      },
+      "dates_present": false,
+      "label_summary": {
+        "min": -11.6,
+        "median": -2.878,
+        "max": 1.58,
+        "stdev": 2.0931
+      },
+      "sources": {
+        "solubility/delaney 2004.txt": "15914c4e77c192301078b214c228aea5fbca3a448579cc30ad5cd3af34a60f4b"
+      },
+      "provenance": "Delaney (2004) ESOL set: measured aqueous solubility as log mol/L.",
+      "value_transform": "measured log(solubility:mol/L) used directly. The ESOL predicted column in the same file is a model output and is never read.",
+      "replicate_aggregation": "median per structure.",
+      "benchmark_note": "ESOL/Delaney is a long-standing solubility benchmark, so published errors are a reference point. Row counts differ after standardization and deduplication, so a published leaderboard number is a reference point, not a like-for-like score."
+    },
+    {
+      "endpoint": "aqueous_solubility_ons",
+      "csv": "data/raw/aqueous_solubility_ons.csv",
+      "task": "regression",
+      "unit": "log S (mol/L)",
+      "dataset_digest": "64d97986086ed43922dc53553a467c51d15681a695d5a69134bff8f42ad9b7f5",
+      "rows": {
+        "raw_measurements": 900,
+        "rejected_by_chemops": 0,
+        "rejections_by_reason": {},
+        "replicates_collapsed": 2,
+        "label_conflicts_dropped": 0,
+        "final_structures": 898,
+        "rows_without_year": 900
+      },
+      "dates_present": false,
+      "label_summary": {
+        "min": -12.7905,
+        "median": -2.949,
+        "max": 1.58,
+        "stdev": 2.4353
+      },
+      "sources": {
+        "solubility/water_solubility_data.csv": "4ff9ff405e4b6720dd4b4b3d06089e2ad89c3cf00809942a39ba59d2ef41fbf0"
+      },
+      "provenance": "Open Notebook Science aqueous solubility challenge compilation, with per-record literature references.",
+      "value_transform": "LogS used directly.",
+      "replicate_aggregation": "median per structure.",
+      "benchmark_note": "Independent of ESOL; supports an external-corpus check."
+    },
+    {
+      "endpoint": "logd_chembl",
+      "csv": "data/raw/logd_chembl.csv",
+      "task": "regression",
+      "unit": "log D",
+      "dataset_digest": "da015ee1e2090a8507cb8022121985558267db10f696037442ce990e96c09910",
+      "rows": {
+        "raw_measurements": 24451,
+        "rejected_by_chemops": 215,
+        "rejections_by_reason": {
+          "mixture": 184,
+          "too_large": 15,
+          "unsupported_element": 7
+        },
+        "replicates_collapsed": 3114,
+        "label_conflicts_dropped": 511,
+        "final_structures": 20611,
+        "rows_without_year": 642
+      },
+      "dates_present": true,
+      "label_summary": {
+        "min": -4.93,
+        "median": 2.4,
+        "max": 10.0,
+        "stdev": 1.5666
+      },
+      "sources": {
+        "logd/chembl_logd_raw_data.csv": "ca3c8fa14ce987b0a0b10ec951d5b766ac7ae846724bab1b340c511352d70b32"
+      },
+      "provenance": "ChEMBL LogD measurements across many publications, each carrying its document year.",
+      "value_transform": "exact ('=') measurements only, restricted to -5..10 log units. Censored rows ('>', '<', '>=') are dropped, not treated as their bound.",
+      "replicate_aggregation": "median per structure; the earliest year is kept as the date.",
+      "benchmark_note": ""
+    },
+    {
+      "endpoint": "plasma_protein_binding",
+      "csv": "data/raw/plasma_protein_binding.csv",
+      "task": "regression",
+      "unit": "% bound",
+      "dataset_digest": "5024ac6c3dfcc82e9c9b59a3d38f23f6ab708467665a5ad39e306525ca2bd6ed",
+      "rows": {
+        "raw_measurements": 3376,
+        "rejected_by_chemops": 40,
+        "rejections_by_reason": {
+          "mixture": 10,
+          "too_large": 7
+        },
+        "replicates_collapsed": 1350,
+        "label_conflicts_dropped": 6,
+        "final_structures": 1980,
+        "rows_without_year": 16
+      },
+      "dates_present": true,
+      "label_summary": {
+        "min": 0.0,
+        "median": 94.3,
+        "max": 100.0,
+        "stdev": 26.0723
+      },
+      "sources": {
+        "ppb/chembl_ppb_raw_data.csv": "afbe0aa8a0e158e3334fdf4fd3710675136cc8dcac65176cb9dd02debfb90ad1"
+      },
+      "provenance": "ChEMBL plasma protein binding measurements reported as percent bound.",
+      "value_transform": "exact ('=') measurements in % only, restricted to 0..100. The two rows reported in mg/ml and ug/ml are a different quantity and are dropped.",
+      "replicate_aggregation": "median per structure; the earliest year is kept as the date.",
+      "benchmark_note": ""
+    },
+    {
+      "endpoint": "clearance_invivo",
+      "csv": "data/raw/clearance_invivo.csv",
+      "task": "regression",
+      "unit": "log10 mL/min/kg",
+      "dataset_digest": "7c2278d55f585418e15939131c56aff48514e4bc5c7bb915587cbd6aea116b3b",
+      "rows": {
+        "raw_measurements": 8968,
+        "rejected_by_chemops": 42,
+        "rejections_by_reason": {
+          "mixture": 23,
+          "too_large": 11
+        },
+        "replicates_collapsed": 3029,
+        "label_conflicts_dropped": 0,
+        "final_structures": 5897,
+        "rows_without_year": 0
+      },
+      "dates_present": true,
+      "label_summary": {
+        "min": -3.3979,
+        "median": 1.4472,
+        "max": 5.3681,
+        "stdev": 0.9102
+      },
+      "sources": {
+        "cl/chembl_cl_raw_data.csv": "d5b08448f54bab3ede05eb17c684e2c26fa78b7a06e601f57405082664fb391a"
+      },
+      "provenance": "ChEMBL whole-body clearance measurements in mL/min/kg.",
+      "value_transform": "mL/min/kg only, log10-transformed. The mL/min/g rows in the same file are microsomal intrinsic clearance -- a different quantity -- and are dropped.",
+      "replicate_aggregation": "median of the log10 values per structure; earliest year as the date.",
+      "benchmark_note": ""
+    },
+    {
+      "endpoint": "aqueous_solubility_chembl",
+      "csv": "data/raw/aqueous_solubility_chembl.csv",
+      "task": "regression",
+      "unit": "log S (mol/L)",
+      "dataset_digest": "ece4af58c9a8320b4c49a8990fc8ad6ced3cf64ab0ad73d06dc744011c31272a",
+      "rows": {
+        "raw_measurements": 15105,
+        "rejected_by_chemops": 367,
+        "rejections_by_reason": {
+          "mixture": 75,
+          "too_large": 75
+        },
+        "replicates_collapsed": 1614,
+        "label_conflicts_dropped": 230,
+        "final_structures": 12894,
+        "rows_without_year": 233
+      },
+      "dates_present": true,
+      "label_summary": {
+        "min": -10.699,
+        "median": -4.301,
+        "max": 0.1644,
+        "stdev": 1.0028
+      },
+      "sources": {
+        "solubility/chembl_sol_raw_data.csv": "c54a114c4fa0153dd4ab96ea3f452d2adcf48716944052371445e95560bfec23"
+      },
+      "provenance": "ChEMBL solubility measurements reported in nM.",
+      "value_transform": "exact ('=') measurements in nM only, converted to log10 mol/L. The ug/mL rows need a per-record molecular weight to convert and are dropped rather than mixed into the same column.",
+      "replicate_aggregation": "median per structure; the earliest year is kept as the date.",
+      "benchmark_note": ""
+    },
+    {
+      "endpoint": "cyp3a4_inhibition",
+      "csv": "data/raw/cyp3a4_inhibition.csv",
+      "task": "regression",
+      "unit": "pIC50",
+      "dataset_digest": "1019e800532e15dc54c889125a184adb431443e218876526786f1edaee394f34",
+      "rows": {
+        "raw_measurements": 2227,
+        "rejected_by_chemops": 5,
+        "rejections_by_reason": {
+          "mixture": 5
+        },
+        "replicates_collapsed": 216,
+        "label_conflicts_dropped": 21,
+        "final_structures": 1985,
+        "rows_without_year": 21
+      },
+      "dates_present": true,
+      "label_summary": {
+        "min": 1.11,
+        "median": 5.3188,
+        "max": 9.5229,
+        "stdev": 0.8975
+      },
+      "sources": {
+        "cyp/chembl_cyp_raw_data.csv": "51a5343b00eb3f9643b26323207e964e63d0ba15f2afe0e7a581d85d20cdc143"
+      },
+      "provenance": "ChEMBL CYP3A4 inhibition IC50 values, selected by assay description.",
+      "value_transform": "exact ('=') IC50 in nM, converted to pIC50 = 9 - log10(IC50 nM).",
+      "replicate_aggregation": "median per structure; the earliest year is kept as the date.",
+      "benchmark_note": ""
+    },
+    {
+      "endpoint": "cyp2d6_inhibition",
+      "csv": "data/raw/cyp2d6_inhibition.csv",
+      "task": "regression",
+      "unit": "pIC50",
+      "dataset_digest": "9c1a1463ce9ff10bedb22f014d4f93ce3e9670b484d4e5e9abf04ea97e80e0a5",
+      "rows": {
+        "raw_measurements": 1245,
+        "rejected_by_chemops": 19,
+        "rejections_by_reason": {
+          "mixture": 19
+        },
+        "replicates_collapsed": 104,
+        "label_conflicts_dropped": 0,
+        "final_structures": 1122,
+        "rows_without_year": 0
+      },
+      "dates_present": true,
+      "label_summary": {
+        "min": 0.926,
+        "median": 5.2255,
+        "max": 10.3468,
+        "stdev": 0.8566
+      },
+      "sources": {
+        "cyp/chembl_cyp_raw_data.csv": "51a5343b00eb3f9643b26323207e964e63d0ba15f2afe0e7a581d85d20cdc143"
+      },
+      "provenance": "ChEMBL CYP2D6 inhibition IC50 values, selected by assay description.",
+      "value_transform": "exact ('=') IC50 in nM, converted to pIC50 = 9 - log10(IC50 nM).",
+      "replicate_aggregation": "median per structure; the earliest year is kept as the date.",
+      "benchmark_note": ""
+    },
+    {
+      "endpoint": "cyp2c9_inhibition",
+      "csv": "data/raw/cyp2c9_inhibition.csv",
+      "task": "regression",
+      "unit": "pIC50",
+      "dataset_digest": "d35d1c61286fb3388e478612cb9d1499deabf75d397fe518bef3ac00513cfc8d",
+      "rows": {
+        "raw_measurements": 1014,
+        "rejected_by_chemops": 4,
+        "rejections_by_reason": {
+          "mixture": 4
+        },
+        "replicates_collapsed": 45,
+        "label_conflicts_dropped": 0,
+        "final_structures": 965,
+        "rows_without_year": 0
+      },
+      "dates_present": true,
+      "label_summary": {
+        "min": 1.229,
+        "median": 5.266,
+        "max": 9.301,
+        "stdev": 0.8037
+      },
+      "sources": {
+        "cyp/chembl_cyp_raw_data.csv": "51a5343b00eb3f9643b26323207e964e63d0ba15f2afe0e7a581d85d20cdc143"
+      },
+      "provenance": "ChEMBL CYP2C9 inhibition IC50 values, selected by assay description.",
+      "value_transform": "exact ('=') IC50 in nM, converted to pIC50 = 9 - log10(IC50 nM).",
+      "replicate_aggregation": "median per structure; the earliest year is kept as the date.",
+      "benchmark_note": ""
+    }
+  ]
+}

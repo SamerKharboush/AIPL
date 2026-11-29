@@ -1,0 +1,48 @@
+{
+  "endpoint": "bbb_penetration",
+  "unit": "",
+  "task": "binary",
+  "split_kind": "scaffold",
+  "dataset_digest": "755145a506c9e0342e62719b0d51287e9d5afce4164694a806895d5ebe3f145c",
+  "n_rows": 1906,
+  "n_test_rows": 381,
+  "seeds": [
+    11,
+    23,
+    37
+  ],
+  "model_version": "branch_b-lightgbm-maplight-v1",
+  "lgbm_params": {
+    "n_estimators": 600,
+    "num_leaves": 31,
+    "learning_rate": 0.05,
+    "n_jobs": -1,
+    "deterministic": true,
+    "force_row_wise": true
+  },
+  "capacity_selected_by_nested_cv": {
+    "n_estimators": 600,
+    "num_leaves": 31,
+    "learning_rate": 0.05
+  },
+  "n_bootstrap": 1000,
+  "n_members": 5,
+  "benchmark_note": "The collection behind TDC's BBB_Martins benchmark. Row counts differ after standardization and deduplication, so a published leaderboard number is a reference point, not a like-for-like score.",
+  "campaign_seconds": 468.1,
+  "records": [],
+  "refusals": [
+    {
+      "seed": 11,
+      "reason": "Split has leakage findings at or above warning: [warning] 2 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.9231)"
+    },
+    {
+      "seed": 23,
+      "reason": "Split has leakage findings at or above warning: [warning] 2 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.9231)"
+    },
+    {
+      "seed": 37,
+      "reason": "Split has leakage findings at or above warning: [warning] 2 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.9231)"
+    }
+  ],
+  "across_seeds": []
+}

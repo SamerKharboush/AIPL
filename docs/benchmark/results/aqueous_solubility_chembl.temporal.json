@@ -1,0 +1,48 @@
+{
+  "endpoint": "aqueous_solubility_chembl",
+  "unit": "log S (mol/L)",
+  "task": "regression",
+  "split_kind": "temporal",
+  "dataset_digest": "ece4af58c9a8320b4c49a8990fc8ad6ced3cf64ab0ad73d06dc744011c31272a",
+  "n_rows": 12894,
+  "n_test_rows": 2579,
+  "seeds": [
+    11,
+    23,
+    37
+  ],
+  "model_version": "branch_b-lightgbm-maplight-v1",
+  "lgbm_params": {
+    "n_estimators": 1200,
+    "num_leaves": 63,
+    "learning_rate": 0.02,
+    "n_jobs": -1,
+    "deterministic": true,
+    "force_row_wise": true
+  },
+  "capacity_selected_by_nested_cv": {
+    "n_estimators": 1200,
+    "num_leaves": 63,
+    "learning_rate": 0.02
+  },
+  "n_bootstrap": 1000,
+  "n_members": 5,
+  "benchmark_note": "",
+  "campaign_seconds": 1562.1,
+  "records": [],
+  "refusals": [
+    {
+      "seed": 11,
+      "reason": "Split has leakage findings at or above warning: [warning] 2 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.8866); [warning] 24 ring scaffold(s) shared across the split; 110/2579 test molecule(s) (4.3%) sit on a shared scaffold; [warning] the acyclic scaffold (\"\") is shared across the split: 1/2579 test molecule(s) (0.0%) are acyclic"
+    },
+    {
+      "seed": 23,
+      "reason": "Split has leakage findings at or above warning: [warning] 2 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.8866); [warning] 24 ring scaffold(s) shared across the split; 110/2579 test molecule(s) (4.3%) sit on a shared scaffold; [warning] the acyclic scaffold (\"\") is shared across the split: 1/2579 test molecule(s) (0.0%) are acyclic"
+    },
+    {
+      "seed": 37,
+      "reason": "Split has leakage findings at or above warning: [warning] 2 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.8866); [warning] 24 ring scaffold(s) shared across the split; 110/2579 test molecule(s) (4.3%) sit on a shared scaffold; [warning] the acyclic scaffold (\"\") is shared across the split: 1/2579 test molecule(s) (0.0%) are acyclic"
+    }
+  ],
+  "across_seeds": []
+}

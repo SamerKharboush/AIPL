@@ -76,8 +76,12 @@ class TestBothStatementsAreAlwaysPresent:
         assert NOT_BENCHMARKED_STATEMENT in page
 
     def test_the_not_benchmarked_statement_says_so_unmistakably(self) -> None:
-        assert "NOT YET BENCHMARKED" in NOT_BENCHMARKED_STATEMENT
+        assert "NOT BENCHMARKED" in NOT_BENCHMARKED_STATEMENT
         assert "not validated accuracy" in NOT_BENCHMARKED_STATEMENT
+        # The campaign must not be read as a warranty for this request's model: the API
+        # fits per request on a caller-supplied corpus, so a campaign figure describes a
+        # different corpus and a different fit.
+        assert "do not transfer to this one" in NOT_BENCHMARKED_STATEMENT
 
     def test_the_research_statement_matches_the_project_instruction(self) -> None:
         """README.md states this sentence; the report must not paraphrase it away."""
