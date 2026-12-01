@@ -10,11 +10,14 @@ from __future__ import annotations
 
 import csv
 import io
+import json
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
 from fastapi import FastAPI, HTTPException, status
 from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.concurrency import run_in_threadpool
 
 from admet_api.features import LibraryFeatureCache
 from admet_api.jobs import JobId, JobQueue, JobState
@@ -56,6 +59,15 @@ class LibraryResponse(_StrictModel):
     library_digest: str
     validation_summary: dict[str, Any]
     provenance: dict[str, Any]
+
+
+class CuratedEndpointResponse(_StrictModel):
+    name: str
+    task_type: Literal["binary", "regression"]
+    training_csv: str
+    expected_digest: str
+    date_column: str | None
+    lgbm_params: dict[str, int | float] | None
 
 
 class EndpointRequest(_StrictModel):
@@ -112,6 +124,36 @@ class HealthResponse(_StrictModel):
     status: str
     auth: str
     provenance: dict[str, Any]
+
+
+def _curated_endpoints() -> list[CuratedEndpointResponse]:
+    root = Path(__file__).resolve().parents[2]
+    benchmark_dir = root / "docs" / "benchmark"
+    manifest_path = benchmark_dir / "curation_manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    endpoints: list[CuratedEndpointResponse] = []
+    for item in manifest["endpoints"]:
+        name = str(item["endpoint"])
+        capacity: dict[str, int | float] | None = None
+        for result_path in sorted((benchmark_dir / "results").glob(f"{name}.*.json")):
+            result = json.loads(result_path.read_text(encoding="utf-8"))
+            selected = result.get("capacity_selected_by_nested_cv")
+            if selected is not None:
+                capacity = {
+                    key: selected[key] for key in ("n_estimators", "num_leaves", "learning_rate")
+                }
+                break
+        endpoints.append(
+            CuratedEndpointResponse(
+                name=name,
+                task_type=item["task"],
+                training_csv=item["csv"],
+                expected_digest=item["dataset_digest"],
+                date_column="date" if item["dates_present"] else None,
+                lgbm_params=capacity,
+            )
+        )
+    return endpoints
 
 
 class LibraryStore:
@@ -201,6 +243,7 @@ def _request_provenance(
         lgbm_params=dict(sorted(request.lgbm_params.items())),
         fingerprint_bits=fingerprint_bits,
         n_members=request.n_members,
+        n_bootstrap=request.n_bootstrap,
         job_id=job_id,
     ).to_dict()
 
@@ -250,6 +293,10 @@ def create_app() -> FastAPI:
             provenance=_environment_provenance(),
         )
 
+    @app.get("/curated-endpoints", response_model=list[CuratedEndpointResponse])
+    async def curated_endpoints() -> list[CuratedEndpointResponse]:
+        return _curated_endpoints()
+
     @app.post("/libraries", response_model=LibraryResponse)
     async def upload_library(payload: LibraryUploadRequest) -> LibraryResponse:
         try:
@@ -257,7 +304,7 @@ def create_app() -> FastAPI:
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         digest = dataset_digest(smiles)
-        envelope = cache.prepare(smiles, digest)
+        envelope = await run_in_threadpool(cache.prepare, smiles, digest)
         libraries.put(digest, smiles)
         lock_hash, versions = environment_block()
         return LibraryResponse(

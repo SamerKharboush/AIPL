@@ -33,10 +33,14 @@ _MIN_SEEDS = 3
 def _results() -> list[tuple[str, dict[str, Any]]]:
     if not RESULTS_DIR.is_dir():
         return []
-    return [
-        (path.name, json.loads(path.read_text(encoding="utf-8")))
-        for path in sorted(RESULTS_DIR.glob("*.json"))
-    ]
+    results: list[tuple[str, dict[str, Any]]] = []
+    for path in sorted(RESULTS_DIR.glob("*.json")):
+        result = json.loads(path.read_text(encoding="utf-8"))
+        if result.get("feature_set", "maplight") == "maplight" and not result.get(
+            "repair_leakage", False
+        ):
+            results.append((path.name, result))
+    return results
 
 
 _LOADED = _results()

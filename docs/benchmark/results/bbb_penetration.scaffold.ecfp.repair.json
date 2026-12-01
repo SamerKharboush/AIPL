@@ -1,0 +1,500 @@
+{
+  "endpoint": "bbb_penetration",
+  "unit": "",
+  "task": "binary",
+  "split_kind": "scaffold",
+  "dataset_digest": "755145a506c9e0342e62719b0d51287e9d5afce4164694a806895d5ebe3f145c",
+  "n_rows": 1906,
+  "n_test_rows": 379,
+  "n_test_rows_before_repair": 381,
+  "repair": {
+    "enabled": true,
+    "max_repair_fraction": 0.1,
+    "per_seed": [
+      {
+        "seed": 11,
+        "enabled": true,
+        "attempted": true,
+        "applied": true,
+        "status": "repaired",
+        "removed_test_rows": 2,
+        "candidate_removed_test_rows": 2,
+        "removed_test_indices": [
+          116,
+          319
+        ],
+        "removed_by_reason": {
+          "near_duplicate": 2,
+          "scaffold_shared": 0
+        },
+        "n_test_before": 381,
+        "n_test_after": 379,
+        "fraction_removed": 0.005249343832020997,
+        "pre_repair_findings": [
+          {
+            "kind": "near_duplicate",
+            "severity": "warning",
+            "message": "2 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.9231)",
+            "count": 2
+          },
+          {
+            "kind": "temporal_not_run",
+            "severity": "info",
+            "message": "temporal check did not run: dates were not supplied",
+            "count": 0
+          }
+        ]
+      },
+      {
+        "seed": 23,
+        "enabled": true,
+        "attempted": true,
+        "applied": true,
+        "status": "repaired",
+        "removed_test_rows": 2,
+        "candidate_removed_test_rows": 2,
+        "removed_test_indices": [
+          116,
+          319
+        ],
+        "removed_by_reason": {
+          "near_duplicate": 2,
+          "scaffold_shared": 0
+        },
+        "n_test_before": 381,
+        "n_test_after": 379,
+        "fraction_removed": 0.005249343832020997,
+        "pre_repair_findings": [
+          {
+            "kind": "near_duplicate",
+            "severity": "warning",
+            "message": "2 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.9231)",
+            "count": 2
+          },
+          {
+            "kind": "temporal_not_run",
+            "severity": "info",
+            "message": "temporal check did not run: dates were not supplied",
+            "count": 0
+          }
+        ]
+      },
+      {
+        "seed": 37,
+        "enabled": true,
+        "attempted": true,
+        "applied": true,
+        "status": "repaired",
+        "removed_test_rows": 2,
+        "candidate_removed_test_rows": 2,
+        "removed_test_indices": [
+          116,
+          319
+        ],
+        "removed_by_reason": {
+          "near_duplicate": 2,
+          "scaffold_shared": 0
+        },
+        "n_test_before": 381,
+        "n_test_after": 379,
+        "fraction_removed": 0.005249343832020997,
+        "pre_repair_findings": [
+          {
+            "kind": "near_duplicate",
+            "severity": "warning",
+            "message": "2 cross-boundary pair(s) exceed count-Tanimoto 0.85 (max 0.9231)",
+            "count": 2
+          },
+          {
+            "kind": "temporal_not_run",
+            "severity": "info",
+            "message": "temporal check did not run: dates were not supplied",
+            "count": 0
+          }
+        ]
+      }
+    ]
+  },
+  "seeds": [
+    11,
+    23,
+    37
+  ],
+  "model_version": "branch_b-lightgbm-ecfp-v1",
+  "feature_set": "ecfp",
+  "lgbm_params": {
+    "n_estimators": 200,
+    "num_leaves": 31,
+    "learning_rate": 0.1,
+    "n_jobs": -1,
+    "deterministic": true,
+    "force_row_wise": true
+  },
+  "capacity_selected_by_nested_cv": {
+    "n_estimators": 200,
+    "num_leaves": 31,
+    "learning_rate": 0.1
+  },
+  "n_bootstrap": 1000,
+  "n_members": 5,
+  "benchmark_note": "The collection behind TDC's BBB_Martins benchmark. Row counts differ after standardization and deduplication, so a published leaderboard number is a reference point, not a like-for-like score.",
+  "campaign_seconds": 377.2,
+  "records": [
+    {
+      "seed": 11,
+      "branch_artifact_version": "branchB-lightgbm-2c67d6e6c83d74b8",
+      "metrics": [
+        {
+          "name": "auroc",
+          "value": 0.7215833701901813,
+          "ci_low": 0.6385700176716446,
+          "ci_high": 0.7952321577805797,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "auprc",
+          "value": 0.9187344211338959,
+          "ci_low": 0.8788082739043898,
+          "ci_high": 0.9550624130750922,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "brier",
+          "value": 0.1338059855581999,
+          "ci_low": 0.10358757955657551,
+          "ci_high": 0.16683365157378785,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "expected_calibration_error",
+          "value": 0.13385515744646734,
+          "ci_low": 0.10420331322380315,
+          "ci_high": 0.1711072999657071,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "conformal_coverage",
+          "value": 0.9023746701846965,
+          "ci_low": 0.8707124010554089,
+          "ci_high": 0.9313984168865436,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "conformal_coverage[class=0]",
+          "value": 0.7142857142857143,
+          "ci_low": 0.5892857142857143,
+          "ci_high": 0.8214285714285714,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "conformal_coverage[class=1]",
+          "value": 0.934984520123839,
+          "ci_low": 0.9071207430340558,
+          "ci_high": 0.9628482972136223,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "error_at_coverage",
+          "value": 0.07921029846902226,
+          "ci_low": 0.04834248468841882,
+          "ci_high": 0.11451833767096206,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        }
+      ],
+      "leakage_findings": [
+        {
+          "kind": "temporal_not_run",
+          "severity": "info",
+          "message": "temporal check did not run: dates were not supplied",
+          "count": 0
+        }
+      ],
+      "checks_run": [
+        "structure_key",
+        "near_duplicate",
+        "scaffold"
+      ]
+    },
+    {
+      "seed": 23,
+      "branch_artifact_version": "branchB-lightgbm-acc6ea0c7aae7c69",
+      "metrics": [
+        {
+          "name": "auroc",
+          "value": 0.7032839451570102,
+          "ci_low": 0.6193711972398681,
+          "ci_high": 0.7757667252381798,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "auprc",
+          "value": 0.9200894032773126,
+          "ci_low": 0.8813984888274554,
+          "ci_high": 0.9514011836948436,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "brier",
+          "value": 0.1320488464958665,
+          "ci_low": 0.10169034175913588,
+          "ci_high": 0.16511796120729835,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "expected_calibration_error",
+          "value": 0.12658127767558713,
+          "ci_low": 0.09837371382448991,
+          "ci_high": 0.16336486037827103,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "conformal_coverage",
+          "value": 0.8918205804749341,
+          "ci_low": 0.862796833773087,
+          "ci_high": 0.920844327176781,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "conformal_coverage[class=0]",
+          "value": 0.5714285714285714,
+          "ci_low": 0.4459821428571429,
+          "ci_high": 0.6964285714285714,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "conformal_coverage[class=1]",
+          "value": 0.9473684210526315,
+          "ci_low": 0.9226006191950464,
+          "ci_high": 0.9690402476780186,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "error_at_coverage",
+          "value": 0.10121182004788999,
+          "ci_low": 0.061635353316006725,
+          "ci_high": 0.14077313082624066,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        }
+      ],
+      "leakage_findings": [
+        {
+          "kind": "temporal_not_run",
+          "severity": "info",
+          "message": "temporal check did not run: dates were not supplied",
+          "count": 0
+        }
+      ],
+      "checks_run": [
+        "structure_key",
+        "near_duplicate",
+        "scaffold"
+      ]
+    },
+    {
+      "seed": 37,
+      "branch_artifact_version": "branchB-lightgbm-8daa6d3ab21e3e37",
+      "metrics": [
+        {
+          "name": "auroc",
+          "value": 0.7151702786377709,
+          "ci_low": 0.6368813525958269,
+          "ci_high": 0.7859877935002332,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "auprc",
+          "value": 0.9233755075749246,
+          "ci_low": 0.887167552192478,
+          "ci_high": 0.9559969731292312,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "brier",
+          "value": 0.1292790522574794,
+          "ci_low": 0.09551588230429162,
+          "ci_high": 0.16033625748357122,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "expected_calibration_error",
+          "value": 0.12493263891939894,
+          "ci_low": 0.09424753787701444,
+          "ci_high": 0.16151224213067192,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "conformal_coverage",
+          "value": 0.8944591029023746,
+          "ci_low": 0.862796833773087,
+          "ci_high": 0.9261213720316622,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "conformal_coverage[class=0]",
+          "value": 0.6428571428571429,
+          "ci_low": 0.5178571428571429,
+          "ci_high": 0.75,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "conformal_coverage[class=1]",
+          "value": 0.9380804953560371,
+          "ci_low": 0.9102167182662538,
+          "ci_high": 0.9628482972136223,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        },
+        {
+          "name": "error_at_coverage",
+          "value": 0.0923935485961658,
+          "ci_low": 0.05720165320615907,
+          "ci_high": 0.136349733028341,
+          "n_bootstrap": 1000,
+          "n_degenerate": 0
+        }
+      ],
+      "leakage_findings": [
+        {
+          "kind": "temporal_not_run",
+          "severity": "info",
+          "message": "temporal check did not run: dates were not supplied",
+          "count": 0
+        }
+      ],
+      "checks_run": [
+        "structure_key",
+        "near_duplicate",
+        "scaffold"
+      ]
+    }
+  ],
+  "refusals": [],
+  "across_seeds": [
+    {
+      "metric": "auroc",
+      "mean": 0.7133458646616541,
+      "std": 0.007581275350201074,
+      "spread": 0.018299425033171057,
+      "low": 0.7032839451570102,
+      "high": 0.7215833701901813,
+      "values": [
+        0.7215833701901813,
+        0.7032839451570102,
+        0.7151702786377709
+      ]
+    },
+    {
+      "metric": "auprc",
+      "mean": 0.9207331106620443,
+      "std": 0.001948621775536703,
+      "spread": 0.0046410864410286745,
+      "low": 0.9187344211338959,
+      "high": 0.9233755075749246,
+      "values": [
+        0.9187344211338959,
+        0.9200894032773126,
+        0.9233755075749246
+      ]
+    },
+    {
+      "metric": "brier",
+      "mean": 0.13171129477051527,
+      "std": 0.0018634622172645414,
+      "spread": 0.004526933300720487,
+      "low": 0.1292790522574794,
+      "high": 0.1338059855581999,
+      "values": [
+        0.1338059855581999,
+        0.1320488464958665,
+        0.1292790522574794
+      ]
+    },
+    {
+      "metric": "expected_calibration_error",
+      "mean": 0.1284563580138178,
+      "std": 0.0038764054588913614,
+      "spread": 0.008922518527068393,
+      "low": 0.12493263891939894,
+      "high": 0.13385515744646734,
+      "values": [
+        0.13385515744646734,
+        0.12658127767558713,
+        0.12493263891939894
+      ]
+    },
+    {
+      "metric": "conformal_coverage",
+      "mean": 0.8962181178540017,
+      "std": 0.004484625781523973,
+      "spread": 0.01055408970976246,
+      "low": 0.8918205804749341,
+      "high": 0.9023746701846965,
+      "values": [
+        0.9023746701846965,
+        0.8918205804749341,
+        0.8944591029023746
+      ]
+    },
+    {
+      "metric": "conformal_coverage[class=0]",
+      "mean": 0.6428571428571428,
+      "std": 0.05832118435198045,
+      "spread": 0.1428571428571429,
+      "low": 0.5714285714285714,
+      "high": 0.7142857142857143,
+      "values": [
+        0.7142857142857143,
+        0.5714285714285714,
+        0.6428571428571429
+      ]
+    },
+    {
+      "metric": "conformal_coverage[class=1]",
+      "mean": 0.9401444788441692,
+      "std": 0.005262146040859401,
+      "spread": 0.01238390092879249,
+      "low": 0.934984520123839,
+      "high": 0.9473684210526315,
+      "values": [
+        0.934984520123839,
+        0.9473684210526315,
+        0.9380804953560371
+      ]
+    },
+    {
+      "metric": "error_at_coverage",
+      "mean": 0.09093855570435934,
+      "std": 0.00904081453493917,
+      "spread": 0.022001521578867728,
+      "low": 0.07921029846902226,
+      "high": 0.10121182004788999,
+      "values": [
+        0.07921029846902226,
+        0.10121182004788999,
+        0.0923935485961658
+      ]
+    }
+  ]
+}

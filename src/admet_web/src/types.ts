@@ -20,8 +20,22 @@ export interface ScreeningJobRequest {
   endpoints: EndpointRequest[];
   weights: Record<string, number>;
   model_version: string;
+  lgbm_params: {
+    n_estimators: number;
+    num_leaves: number;
+    learning_rate: number;
+  };
   n_members: number;
   n_bootstrap: number;
+}
+
+export interface CuratedEndpoint {
+  name: string;
+  task_type: TaskType;
+  training_csv: string;
+  expected_digest: string;
+  date_column: string | null;
+  lgbm_params: ScreeningJobRequest['lgbm_params'] | null;
 }
 
 export interface Rejection {
@@ -43,6 +57,7 @@ export interface ValidationSummary {
   rejections_by_reason: Record<string, number>;
   rejections: Rejection[];
   duplicate_full_structure_keys: number;
+  duplicate_skeleton_structure_keys: number;
 }
 
 export interface LibraryResponse {

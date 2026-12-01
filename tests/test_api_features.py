@@ -132,6 +132,14 @@ class TestRejectedRowsAreReportedNotDropped:
         envelope = cache.prepare(doubled, _digest_of(doubled))  # type: ignore[arg-type]
         assert envelope.validation_summary()["duplicate_full_structure_keys"] == len(smiles)
 
+    def test_stereoisomers_are_counted_as_skeleton_duplicates_only(self) -> None:
+        smiles = ("C[C@H](O)C(=O)O", "C[C@@H](O)C(=O)O")
+        cache = LibraryFeatureCache()
+        envelope = cache.prepare(smiles, _digest_of(smiles))  # type: ignore[arg-type]
+        summary = envelope.validation_summary()
+        assert summary["duplicate_full_structure_keys"] == 0
+        assert summary["duplicate_skeleton_structure_keys"] == 1
+
 
 class TestTheCacheDoesNoChemistryItself:
     def test_every_chemical_operation_is_an_injected_callable(self) -> None:

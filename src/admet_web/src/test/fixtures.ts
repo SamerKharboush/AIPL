@@ -106,6 +106,7 @@ export function createSyntheticReport(options: ReportOptions = {}): ScreeningRep
       message: 'Synthetic rejection reason from the API',
     })),
     duplicate_full_structure_keys: 0,
+    duplicate_skeleton_structure_keys: 0,
   };
   const risk_coverage = {
     scope: 'labelled calibration split of the pinned training corpus; NOT the unlabelled uploaded library and NOT a benchmark result',
@@ -170,6 +171,22 @@ export function stubSuccessfulApi(report: ScreeningReport, options: ApiStubOptio
   };
   const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
     const url = urlOf(input);
+    if (url === '/curated-endpoints') {
+      return jsonResponse([
+        {
+          name: SYNTHETIC_ENDPOINT_ALPHA,
+          task_type: 'regression',
+          training_csv: 'synthetic-curated.csv',
+          expected_digest: 'synthetic-training-digest',
+          date_column: 'date',
+          lgbm_params: {
+            n_estimators: 1200,
+            num_leaves: 63,
+            learning_rate: 0.02,
+          },
+        },
+      ]);
+    }
     if (url === '/libraries' && init?.method === 'POST') {
       return jsonResponse(library);
     }
@@ -223,6 +240,15 @@ export async function runScreeningFromUi() {
   });
   fireEvent.change(screen.getByLabelText('Endpoint 1 expected digest'), {
     target: { value: 'synthetic-training-digest' },
+  });
+  fireEvent.change(screen.getByLabelText('LightGBM estimators'), {
+    target: { value: '1200' },
+  });
+  fireEvent.change(screen.getByLabelText('LightGBM leaves'), {
+    target: { value: '63' },
+  });
+  fireEvent.change(screen.getByLabelText('LightGBM learning rate'), {
+    target: { value: '0.02' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Submit screening job' }));
 }

@@ -11,6 +11,7 @@ export default defineConfig({
       '/jobs': localApi,
       '/health': localApi,
       '/version': localApi,
+      '/curated-endpoints': localApi,
     },
   },
   test: {

@@ -22,7 +22,7 @@ import sys
 import time
 from pathlib import Path
 
-from scripts.benchmark import MANIFEST, RESULTS_DIR
+from scripts.benchmark import MANIFEST, result_path
 
 
 def _planned(manifest_path: Path) -> list[tuple[str, str]]:
@@ -52,11 +52,21 @@ def main() -> int:
     parser.add_argument("--n-bootstrap", type=int, default=1000)
     parser.add_argument("--max-selection-rows", type=int, default=4000)
     parser.add_argument(
+        "--feature-set",
+        choices=("maplight", "ecfp"),
+        default="maplight",
+    )
+    parser.add_argument(
         "--force",
         action="store_true",
         help="re-run endpoints that already have a result file",
     )
     parser.add_argument("--no-track", action="store_true")
+    parser.add_argument(
+        "--repair-leakage",
+        action="store_true",
+        help="run the explicitly repaired comparison; results are stored separately",
+    )
     args = parser.parse_args()
 
     if not MANIFEST.is_file():
@@ -69,7 +79,12 @@ def main() -> int:
     started_all = time.monotonic()
 
     for endpoint, split in plan:
-        out = RESULTS_DIR / f"{endpoint}.{split}.json"
+        out = result_path(
+            endpoint,
+            split,
+            feature_set=args.feature_set,
+            repair_leakage=args.repair_leakage,
+        )
         if out.is_file() and not args.force:
             print(f"-- skip {endpoint}/{split} (already has {out.name})")
             skipped += 1
@@ -87,9 +102,13 @@ def main() -> int:
             str(args.n_bootstrap),
             "--max-selection-rows",
             str(args.max_selection_rows),
+            "--feature-set",
+            args.feature_set,
         ]
         if args.no_track:
             command.append("--no-track")
+        if args.repair_leakage:
+            command.append("--repair-leakage")
         started = time.monotonic()
         completed = subprocess.run(command, check=False)
         elapsed = time.monotonic() - started

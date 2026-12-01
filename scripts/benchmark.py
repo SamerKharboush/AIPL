@@ -30,14 +30,14 @@ import json
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 import numpy as np
 
 from admet_campaign.runner import CampaignConfig, aggregate_seeds, run_campaign
 from admet_campaign.sources import LocalCsvSource
 from admet_models.types import TaskType
-from chemops.features import maplight_feature_union
+from chemops.features import ecfp_counts, maplight_feature_union
 from chemops.splits import split_scaffold, split_temporal
 from chemops.standardize import standardize
 from chemops.types import SplitKind, _Accepted
@@ -60,6 +60,7 @@ SEEDS: tuple[int, ...] = (11, 23, 37)
 """Three seeds, the floor ADR-0003 sets. Recorded with every number."""
 
 MODEL_VERSION = "branch_b-lightgbm-maplight-v1"
+FeatureSet = Literal["maplight", "ecfp"]
 
 TEST_FRACTION = 0.2
 CALIBRATION_FRACTION = 0.3
@@ -164,27 +165,46 @@ def _structures(rows: Sequence[Any]) -> list[StandardizedStructure]:
     return out
 
 
-def _features(name: str, digest: str, structures: Sequence[StandardizedStructure]) -> NDArray[Any]:
-    """Build the MapLight feature union, cached on disk per (endpoint, digest).
+def _features(
+    name: str,
+    digest: str,
+    structures: Sequence[StandardizedStructure],
+    *,
+    feature_set: FeatureSet = "maplight",
+) -> NDArray[Any]:
+    """Build and cache the selected feature set without sharing incompatible matrices.
 
     Cached as float32 to halve the file; the campaign casts to float64 on read, exactly
     as it would without a cache.  The digest is in the filename, so a recurated corpus
     can never be scored against a stale matrix.
     """
+    if feature_set not in ("maplight", "ecfp"):
+        raise ValueError(f"unsupported feature set: {feature_set!r}")
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    path = CACHE_DIR / f"{name}.{digest[:12]}.npy"
+    feature_suffix = "" if feature_set == "maplight" else f".{feature_set}"
+    path = CACHE_DIR / f"{name}{feature_suffix}.{digest[:12]}.npy"
     if path.is_file():
         # Memory-mapped, so the float32 matrix is not resident alongside the float64
         # copy the campaign builds from it.  On the largest corpus that is ~400 MB of
         # resident memory that stays in reclaimable page cache instead, which is the
         # difference between finishing and being killed on a loaded machine.
         cached: NDArray[Any] = np.load(path, mmap_mode="r")
-        if cached.shape[0] == len(structures):
+        expected_width = 512 if feature_set == "ecfp" else None
+        if (
+            cached.ndim == 2
+            and cached.shape[0] == len(structures)
+            and (expected_width is None or cached.shape[1] == expected_width)
+        ):
             return cached
         del cached
         path.unlink()
     started = time.monotonic()
-    matrix = np.asarray(maplight_feature_union(structures), dtype=np.float32)
+    built = (
+        maplight_feature_union(structures)
+        if feature_set == "maplight"
+        else ecfp_counts(structures, n_bits=512)
+    )
+    matrix = np.asarray(built, dtype=np.float32)
     print(f"  featurized {matrix.shape} in {time.monotonic() - started:.0f}s")
     np.save(path, matrix)
     # Drop the in-RAM copy and come back through the same mmap as a cache hit, so the
@@ -192,6 +212,19 @@ def _features(name: str, digest: str, structures: Sequence[StandardizedStructure
     del matrix
     mapped: NDArray[Any] = np.load(path, mmap_mode="r")
     return mapped
+
+
+def result_path(
+    endpoint: str,
+    split_name: str,
+    *,
+    feature_set: FeatureSet = "maplight",
+    repair_leakage: bool = False,
+) -> Path:
+    """Keep ablation and repaired outputs separate from the default audited results."""
+    feature_suffix = "" if feature_set == "maplight" else f".{feature_set}"
+    repair_suffix = ".repair" if repair_leakage else ""
+    return RESULTS_DIR / f"{endpoint}.{split_name}{feature_suffix}{repair_suffix}.json"
 
 
 def _dates_or_fail(spec: Any, rows: Sequence[Any]) -> list[str] | None:
@@ -290,6 +323,8 @@ def select_hyperparameters(
     labels: NDArray[Any],
     held_out: NDArray[Any],
     max_rows: int,
+    *,
+    feature_set: FeatureSet = "maplight",
 ) -> dict[str, Any]:
     """Pick a capacity by nested CV, cached per endpoint across every split kind.
 
@@ -310,7 +345,8 @@ def select_hyperparameters(
     nothing; the cap is recorded in the cache file so the choice is auditable.
     """
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    path = CACHE_DIR / f"hparams.{spec.name}.{spec.digest[:12]}.json"
+    feature_suffix = "" if feature_set == "maplight" else f".{feature_set}"
+    path = CACHE_DIR / f"hparams.{spec.name}{feature_suffix}.{spec.digest[:12]}.json"
     if path.is_file():
         chosen: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))["selected"]
         print(f"  hyperparameters (cached): {chosen}")
@@ -340,6 +376,7 @@ def select_hyperparameters(
             {
                 "endpoint": spec.name,
                 "dataset_digest": spec.digest,
+                "feature_set": feature_set,
                 "selected": selected,
                 "grid": list(HYPERPARAMETER_GRID),
                 "mean_inner_score_by_config": {
@@ -461,6 +498,7 @@ def run(
     track: bool,
     max_selection_rows: int,
     repair_leakage: bool,
+    feature_set: FeatureSet = "maplight",
 ) -> int:
     spec = EndpointSpec.from_manifest(endpoint, MANIFEST)
     kind = SplitKind.SCAFFOLD if split_name == "scaffold" else SplitKind.TEMPORAL
@@ -481,7 +519,7 @@ def run(
     print(f"  corpus {len(corpus.rows)} rows, digest {corpus.digest.hexdigest[:12]}")
 
     structures = _structures(corpus.rows)
-    features = _features(spec.name, spec.digest, structures)
+    features = _features(spec.name, spec.digest, structures, feature_set=feature_set)
     labels: NDArray[Any] = np.asarray([row.label for row in corpus.rows], dtype=np.float64)
     if spec.task_type is TaskType.BINARY:
         labels = labels.astype(int)
@@ -508,7 +546,14 @@ def run(
         other_split = _deterministic_split(structures, dates, other, SEEDS[0])
         held_out[list(other_split.test)] = True
 
-    selected = select_hyperparameters(spec, features, labels, held_out, max_selection_rows)
+    selected = select_hyperparameters(
+        spec,
+        features,
+        labels,
+        held_out,
+        max_selection_rows,
+        feature_set=feature_set,
+    )
 
     # The campaign casts to float64, so hold only that copy from here on.  On the
     # largest corpora the float32 cache is several hundred megabytes and keeping both
@@ -527,11 +572,14 @@ def run(
     # What the models were actually fitted with, threading included, so the recorded
     # provenance is the thing a re-run would need rather than a tidied subset of it.
     effective_params = {**selected, **_THREADING}
+    model_version = (
+        MODEL_VERSION if feature_set == "maplight" else f"branch_b-lightgbm-{feature_set}-v1"
+    )
 
     config = CampaignConfig(
         split_kind=kind,
         seeds=SEEDS,
-        model_version=MODEL_VERSION,
+        model_version=model_version,
         lgbm_params=effective_params,
         feature_builder=feature_builder,
         n_bootstrap=n_bootstrap,
@@ -576,7 +624,8 @@ def run(
             campaign, enabled=repair_leakage, max_repair_fraction=config.max_repair_fraction
         ),
         "seeds": list(SEEDS),
-        "model_version": MODEL_VERSION,
+        "model_version": model_version,
+        "feature_set": feature_set,
         "lgbm_params": effective_params,
         "capacity_selected_by_nested_cv": selected,
         "n_bootstrap": n_bootstrap,
@@ -613,7 +662,12 @@ def run(
     }
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    out = RESULTS_DIR / f"{spec.name}.{split_name}.json"
+    out = result_path(
+        spec.name,
+        split_name,
+        feature_set=feature_set,
+        repair_leakage=repair_leakage,
+    )
     out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     print(f"  wrote {out}")
     return 0
@@ -623,6 +677,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--endpoint", required=True)
     parser.add_argument("--split", choices=("scaffold", "temporal"), default="scaffold")
+    parser.add_argument(
+        "--feature-set",
+        choices=("maplight", "ecfp"),
+        default="maplight",
+        help="model features; ECFP ablations are isolated from the default MapLight results",
+    )
     parser.add_argument("--n-bootstrap", type=int, default=1000)
     parser.add_argument(
         "--max-selection-rows",
@@ -651,6 +711,7 @@ def main() -> int:
         track=not args.no_track,
         max_selection_rows=args.max_selection_rows,
         repair_leakage=args.repair_leakage,
+        feature_set=args.feature_set,
     )
 
 

@@ -44,6 +44,8 @@ WORKDIR /app
 COPY --from=builder --chown=appuser:appuser /app/.venv /app/.venv
 COPY --chown=appuser:appuser pyproject.toml uv.lock ./
 COPY --chown=appuser:appuser src ./src
+COPY --chown=appuser:appuser docs/benchmark/curation_manifest.json ./docs/benchmark/curation_manifest.json
+COPY --chown=appuser:appuser docs/benchmark/results ./docs/benchmark/results
 
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONPATH=/app/src \

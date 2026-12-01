@@ -42,8 +42,8 @@ NOT_BENCHMARKED_STATEMENT = (
 STATUS_BANNERS: tuple[str, ...] = (
     RESEARCH_STATEMENT,
     NOT_BENCHMARKED_STATEMENT,
-    "Results are harness outputs from an explicitly pinned synthetic or local corpus; "
-    "SPEC.md §5 remains a capability comparison, not an accuracy result.",
+    "This report concerns a request-specific fit on its supplied corpus; the limited "
+    "campaign results in docs/benchmark/RESULTS.md do not transfer to this model.",
     "Published leaderboard numbers are not cited, so no delta is computed.",
 )
 _PDF_MISSING = (

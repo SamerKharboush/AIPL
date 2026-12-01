@@ -58,14 +58,15 @@ class TestBanner:
 
         markdown = render_campaign(synthetic_campaign)
         for fragment in (
-            "benchmark campaign has not been run",
-            "synthetic data",
-            "NOT YET MEASURED BY US",
+            "campaign records supplied to this renderer",
+            "broader TDC, Polaris or ASAP/OpenADMET campaign",
             "NOT YET CITED FROM A SOURCE",
-            "capability comparison, not an accuracy result",
+            "no leaderboard comparison",
             "research-screening tool",
         ):
             assert fragment in markdown, f"missing non-removable statement: {fragment}"
+        assert "benchmark campaign has not been run" not in markdown
+        assert "synthetic data" not in markdown
 
 
 class TestTable:
@@ -151,4 +152,5 @@ class TestModelCard:
         assert "# Model Card — synthetic_binary" in markdown
         assert "not MC dropout" in markdown
         assert "synthetic-harness-v0" in markdown
-        assert "Campaign not run" in markdown
+        assert "Campaign not run" not in markdown
+        assert "not a leaderboard comparison" in markdown

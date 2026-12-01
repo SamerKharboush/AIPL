@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { reportLinks, uploadLibrary } from './api';
+import { getCuratedEndpoints, reportLinks, uploadLibrary } from './api';
 import { ApiError } from './api';
 import {
   CompoundDetail,
@@ -13,6 +13,7 @@ import {
 import { CoverageDial } from './components/CoverageDial';
 import type {
   BranchName,
+  CuratedEndpoint,
   EndpointRequest,
   LibraryResponse,
   ScreeningJobRequest,
@@ -29,6 +30,7 @@ interface EndpointDraft {
   training_csv: string;
   expected_digest: string;
   date_column: string;
+  curated_name: string;
   direction: 'higher' | 'lower';
   magnitude: number;
 }
@@ -41,6 +43,7 @@ function blankEndpoint(): EndpointDraft {
     training_csv: '',
     expected_digest: '',
     date_column: '',
+    curated_name: '',
     direction: 'higher',
     magnitude: 1,
   };
@@ -72,6 +75,11 @@ export default function App() {
   const [modelVersion, setModelVersion] = useState('local-harness');
   const [nMembers, setNMembers] = useState('2');
   const [nBootstrap, setNBootstrap] = useState('40');
+  const [nEstimators, setNEstimators] = useState('');
+  const [numLeaves, setNumLeaves] = useState('');
+  const [learningRate, setLearningRate] = useState('');
+  const [curatedEndpoints, setCuratedEndpoints] = useState<CuratedEndpoint[]>([]);
+  const [curatedEndpointError, setCuratedEndpointError] = useState('');
   const [formError, setFormError] = useState('');
   const [activeEndpoint, setActiveEndpoint] = useState('');
   const [pointIndex, setPointIndex] = useState<number | null>(null);
@@ -79,6 +87,18 @@ export default function App() {
   const { outcome, run, reset } = useScreeningJob();
 
   const report = outcome.kind === 'succeeded' ? outcome.report : null;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getCuratedEndpoints(controller.signal)
+      .then(setCuratedEndpoints)
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setCuratedEndpointError(messageOf(error));
+        }
+      });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (report === null) {
@@ -143,6 +163,32 @@ export default function App() {
     }
   }
 
+  function chooseCuratedEndpoint(index: number, name: string) {
+    const curated = curatedEndpoints.find((item) => item.name === name);
+    if (curated === undefined) {
+      updateDraft(index, { curated_name: '' });
+      return;
+    }
+    updateDraft(index, {
+      curated_name: curated.name,
+      name: curated.name,
+      task_type: curated.task_type,
+      training_csv: curated.training_csv,
+      expected_digest: curated.expected_digest,
+      date_column: curated.date_column ?? '',
+    });
+  }
+
+  function useNestedCvCapacity(name: string) {
+    const curated = curatedEndpoints.find((item) => item.name === name);
+    if (curated?.lgbm_params === null || curated?.lgbm_params === undefined) {
+      return;
+    }
+    setNEstimators(String(curated.lgbm_params.n_estimators));
+    setNumLeaves(String(curated.lgbm_params.num_leaves));
+    setLearningRate(String(curated.lgbm_params.learning_rate));
+  }
+
   function buildRequest(weights: Record<string, number>): ScreeningJobRequest | null {
     if (library === null) {
       setFormError('Load a library before submitting a screening job.');
@@ -164,6 +210,22 @@ export default function App() {
       setFormError('Every endpoint weight must be finite and non-zero.');
       return null;
     }
+    const lgbmParams = {
+      n_estimators: Number(nEstimators),
+      num_leaves: Number(numLeaves),
+      learning_rate: Number(learningRate),
+    };
+    if (
+      !Number.isInteger(lgbmParams.n_estimators) ||
+      lgbmParams.n_estimators < 1 ||
+      !Number.isInteger(lgbmParams.num_leaves) ||
+      lgbmParams.num_leaves < 2 ||
+      !Number.isFinite(lgbmParams.learning_rate) ||
+      lgbmParams.learning_rate <= 0
+    ) {
+      setFormError('Enter valid LightGBM capacity values or apply a curated nested-CV preset.');
+      return null;
+    }
     setFormError('');
     return {
       library_digest: library.library_digest,
@@ -173,6 +235,7 @@ export default function App() {
       endpoints,
       weights,
       model_version: modelVersion,
+      lgbm_params: lgbmParams,
       n_members: Number(nMembers),
       n_bootstrap: Number(nBootstrap),
     };
@@ -273,10 +336,46 @@ export default function App() {
             <input id="n-members" type="number" value={nMembers} onChange={(event) => setNMembers(event.currentTarget.value)} />
             <label htmlFor="n-bootstrap">Bootstrap resamples</label>
             <input id="n-bootstrap" type="number" value={nBootstrap} onChange={(event) => setNBootstrap(event.currentTarget.value)} />
+            <label htmlFor="lgbm-estimators">LightGBM estimators</label>
+            <input id="lgbm-estimators" type="number" min="1" value={nEstimators} onChange={(event) => setNEstimators(event.currentTarget.value)} />
+            <label htmlFor="lgbm-leaves">LightGBM leaves</label>
+            <input id="lgbm-leaves" type="number" min="2" value={numLeaves} onChange={(event) => setNumLeaves(event.currentTarget.value)} />
+            <label htmlFor="lgbm-learning-rate">LightGBM learning rate</label>
+            <input id="lgbm-learning-rate" type="number" min="0.000001" step="any" value={learningRate} onChange={(event) => setLearningRate(event.currentTarget.value)} />
+            {curatedEndpointError === '' ? null : (
+              <p className="form-error" role="alert">
+                Curated endpoints unavailable: {curatedEndpointError}
+              </p>
+            )}
 
             {drafts.map((draft, index) => (
               <fieldset key={index} className="endpoint-draft">
                 <legend>Endpoint {index + 1}</legend>
+                <label htmlFor={`endpoint-curated-${index}`}>Endpoint {index + 1} curated preset</label>
+                <select
+                  id={`endpoint-curated-${index}`}
+                  value={draft.curated_name}
+                  onChange={(event) => chooseCuratedEndpoint(index, event.currentTarget.value)}
+                >
+                  <option value="">Custom endpoint</option>
+                  {curatedEndpoints.map((endpoint) => (
+                    <option value={endpoint.name} key={endpoint.name}>
+                      {endpoint.name}
+                    </option>
+                  ))}
+                </select>
+                {draft.curated_name === '' ? null : (
+                  <button
+                    type="button"
+                    disabled={
+                      curatedEndpoints.find((item) => item.name === draft.curated_name)
+                        ?.lgbm_params === null
+                    }
+                    onClick={() => useNestedCvCapacity(draft.curated_name)}
+                  >
+                    Use {draft.curated_name} nested-CV capacity
+                  </button>
+                )}
                 <label htmlFor={`endpoint-name-${index}`}>Endpoint {index + 1} name</label>
                 <input
                   id={`endpoint-name-${index}`}
@@ -317,6 +416,13 @@ export default function App() {
                   id={`endpoint-digest-${index}`}
                   value={draft.expected_digest}
                   onChange={(event) => updateDraft(index, { expected_digest: event.currentTarget.value })}
+                />
+                <label htmlFor={`endpoint-date-column-${index}`}>Endpoint {index + 1} date column</label>
+                <input
+                  id={`endpoint-date-column-${index}`}
+                  value={draft.date_column}
+                  onChange={(event) => updateDraft(index, { date_column: event.currentTarget.value })}
+                  placeholder="Optional CSV date column"
                 />
                 <label htmlFor={`endpoint-direction-${index}`}>Endpoint {index + 1} weight direction</label>
                 <select
@@ -395,6 +501,7 @@ export default function App() {
                     <>
                       <a href={links.json} download="screening-report.json">Export JSON</a>
                       <a href={links.html} download="screening-report.html">Export HTML</a>
+                      <a href={links.pdf} download="screening-report.pdf">Export PDF</a>
                     </>
                   )}
                   <label htmlFor="curve-endpoint">Curve endpoint</label>

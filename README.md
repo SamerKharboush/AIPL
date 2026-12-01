@@ -115,6 +115,12 @@ history use local bind-mounted directories. Stop the stack with:
 make down
 ```
 
+The dashboard's curated-endpoint selector is populated from the checked-in curation
+manifest. It fills the pinned corpus path and digest, exposes an optional date column, and
+offers that endpoint's recorded nested-CV LightGBM capacity as an explicit preset. The
+corresponding corpus must be present under `data/raw` (for example, through DVC); custom
+local corpora remain supported. Completed reports can be exported as JSON, HTML, or PDF.
+
 ### Optional 10,000-row exit test
 
 After installing the project dependencies, run the synthetic end-to-end throughput and
@@ -134,6 +140,9 @@ checks the workflow and reproducibility contract; it is not an accuracy benchmar
 Raw endpoint corpora are not included in the repository. Provide the source files locally;
 the curation command writes pinned endpoint datasets and a manifest. The benchmark pipeline
 is separate from starting the dashboard and takes substantially longer.
+The ECFP and repaired-run commands produce isolated experiment records; they do not
+overwrite or get mixed into the default MapLight results. Repair is an explicitly different
+evaluation population and must not be presented as the unmodified benchmark.
 
 <details>
 <summary>Campaign commands and outputs</summary>
@@ -147,6 +156,12 @@ uv run python -m scripts.curate --raw-root /path/to/raw_data
 
 # Run the seeded scaffold and temporal campaign.
 uv run python -u -m scripts.benchmark_all --n-bootstrap 1000 --max-selection-rows 4000
+
+# Run the ECFP-only ablation; it writes separate result files and does not replace MapLight.
+uv run python -u -m scripts.benchmark_all --feature-set ecfp
+
+# Optionally compare the explicitly repaired runs; these also remain separate.
+uv run python -u -m scripts.benchmark_all --repair-leakage
 
 # Run the split-sensitivity analysis after the campaign.
 uv run python -m scripts.split_sensitivity --endpoint bbb_penetration

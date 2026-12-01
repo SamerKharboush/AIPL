@@ -46,3 +46,11 @@ class TestIdentity:
         ca = canonical_tautomer(a)
         cb = canonical_tautomer(b)
         assert Chem.MolToSmiles(ca) == Chem.MolToSmiles(cb)
+
+    def test_canonical_tautomer_preserves_sp3_stereochemistry(self) -> None:
+        from rdkit import Chem
+
+        molecule = Chem.MolFromSmiles("C[C@H](O)c1ncc[nH]1")
+        assert molecule is not None
+        canonical = canonical_tautomer(molecule)
+        assert Chem.FindMolChiralCenters(canonical, includeUnassigned=True) == [(1, "S")]

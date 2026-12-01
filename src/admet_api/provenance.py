@@ -102,6 +102,7 @@ class Provenance:
     lgbm_params: dict[str, Any]
     fingerprint_bits: int
     n_members: int
+    n_bootstrap: int
     job_id: str
 
     def to_dict(self) -> dict[str, Any]:
@@ -121,6 +122,7 @@ class Provenance:
             "lgbm_params": dict(sorted(self.lgbm_params.items())),
             "fingerprint_bits": self.fingerprint_bits,
             "n_members": self.n_members,
+            "n_bootstrap": self.n_bootstrap,
             "job_id": self.job_id,
         }
 
@@ -150,6 +152,7 @@ class Provenance:
             lgbm_params=dict(blob["lgbm_params"]),
             fingerprint_bits=int(blob["fingerprint_bits"]),
             n_members=int(blob["n_members"]),
+            n_bootstrap=int(blob["n_bootstrap"]),
             job_id=str(blob["job_id"]),
         )
 

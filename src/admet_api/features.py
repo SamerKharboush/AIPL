@@ -97,7 +97,9 @@ class LibraryFeatures:
         """Rejections with reasons, plus duplicate Structure Keys.  Nothing is dropped."""
         counts = Counter(rejection.reason.value for rejection in self.rejections)
         full_keys = [row.key.full for row in self.accepted]
+        skeleton_keys = [row.key.skeleton for row in self.accepted]
         key_counts = Counter(full_keys)
+        skeleton_counts = Counter(skeleton_keys)
         return {
             "dataset_digest": {
                 "algorithm": self.digest.algorithm,
@@ -110,6 +112,9 @@ class LibraryFeatures:
             "rejections_by_reason": {key: counts[key] for key in sorted(counts)},
             "rejections": [rejection.to_dict() for rejection in self.rejections],
             "duplicate_full_structure_keys": sum(count - 1 for count in key_counts.values()),
+            "duplicate_skeleton_structure_keys": sum(
+                count - 1 for count in skeleton_counts.values()
+            ),
         }
 
 

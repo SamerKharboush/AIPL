@@ -18,6 +18,9 @@ describe('job lifecycle', () => {
     let statusCalls = 0;
     const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
       const url = urlOf(input);
+      if (url === '/curated-endpoints') {
+        return jsonResponse([]);
+      }
       if (url === '/libraries' && init?.method === 'POST') {
         return jsonResponse({
           library_digest: 'synthetic-library-digest',
@@ -53,6 +56,7 @@ describe('job lifecycle', () => {
       expect(screen.getByTestId('error-at-coverage')).toBeTruthy();
     });
     expect(statusCalls).toBeGreaterThanOrEqual(3);
+    expect(screen.getByRole('link', { name: 'Export PDF' })).toBeTruthy();
   });
 
   it('shows a leakage refusal as a result with the API findings', async () => {

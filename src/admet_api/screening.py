@@ -7,9 +7,9 @@ from the same campaign config and the same campaign split helpers.  The only loc
 call is on a gate refusal, to surface the actual ``LeakageReport`` that the gate used:
 ``LeakageAuditError`` itself carries only a message.
 
-No accuracy figure is invented here.  Metrics in the report come from a gated campaign
-run on the explicitly supplied labelled corpus, and every report states that no real
-endpoint has been benchmarked.
+No accuracy figure is invented here. Metrics in the report come from a gated campaign
+run on the explicitly supplied labelled corpus; they do not establish a leaderboard
+comparison or claim that the broader benchmark campaign is complete.
 """
 
 from __future__ import annotations
@@ -32,6 +32,7 @@ from admet_api.provenance import (
 from admet_campaign.runner import (
     CampaignConfig,
     _AuditKey,
+    _dates,
     _make_split,
     _standardize_rows,
     run_endpoint,
@@ -221,7 +222,7 @@ def request_from_provenance(provenance: Provenance) -> ScreeningRequest:
         model_version=provenance.model_version_label,
         lgbm_params=provenance.lgbm_params,
         n_members=provenance.n_members,
-        n_bootstrap=MIN_BOOTSTRAP,
+        n_bootstrap=provenance.n_bootstrap,
     )
 
 
@@ -304,14 +305,21 @@ def _refusal_report(corpus: Any, *, config: CampaignConfig, seed: int) -> Leakag
     scaffolds = [bemis_murcko_scaffold(structure) for structure in structures]
     train_idx = list(split.train)
     test_idx = list(split.test)
+    audit_inputs: dict[str, Any] = {
+        "train_fingerprints": fingerprints[train_idx],
+        "test_fingerprints": fingerprints[test_idx],
+        "near_duplicate_threshold": config.near_duplicate_threshold,
+        "scaffold_smiles_train": [scaffolds[i] for i in train_idx],
+        "scaffold_smiles_test": [scaffolds[i] for i in test_idx],
+    }
+    if config.split_kind is SplitKind.TEMPORAL:
+        dates = _dates(corpus.rows)
+        audit_inputs["train_dates"] = [dates[i] for i in train_idx]
+        audit_inputs["test_dates"] = [dates[i] for i in test_idx]
     return audit_split(
         [_AuditKey(keys[i].full, keys[i].skeleton) for i in train_idx],
         [_AuditKey(keys[i].full, keys[i].skeleton) for i in test_idx],
-        train_fingerprints=fingerprints[train_idx],
-        test_fingerprints=fingerprints[test_idx],
-        near_duplicate_threshold=config.near_duplicate_threshold,
-        scaffold_smiles_train=[scaffolds[i] for i in train_idx],
-        scaffold_smiles_test=[scaffolds[i] for i in test_idx],
+        **audit_inputs,
     )
 
 
@@ -432,8 +440,8 @@ def run_screening(
             model_version=record.model_version,
             lgbm_params=config.lgbm_params,
             training_data=(
-                "Labelled corpus pinned by dataset digest, used only to produce harness "
-                "outputs. No real endpoint benchmark campaign has been run. "
+                "Labelled corpus pinned by dataset digest, used only to produce these "
+                "harness outputs; no leaderboard comparison is claimed. "
                 f"Dataset Digest `{digest.algorithm}:{digest.hexdigest}` ({digest.n_rows} rows)."
             ),
             split_kind=request.split_kind.value,
@@ -442,16 +450,17 @@ def run_screening(
                 "MC dropout); per-row uncertainty plus Mondrian conformal output from Branch B."
             ),
             calibration=(
-                f"Mondrian split conformal at target coverage {request.target_coverage:.0%} on a "
-                "dedicated calibration split."
+                "The harness evaluation metrics use ADR-0003's fixed 90% audit target. "
+                f"The serving conformal output uses the requested {request.target_coverage:.0%} "
+                "target on a dedicated calibration split; these levels are distinct."
             ),
             applicability_domain=(
                 "kNN Applicability Domain in Branch-B MapLight-style feature space; "
                 "Branch-A embedding space is unavailable, so no Branch-A AD claim is made."
             ),
             limitations=[
-                "Models are not yet benchmarked on any real endpoint; outputs are model "
-                "outputs, not validated accuracy.",
+                "This request-specific fit is not validated by the benchmark results for other "
+                "pinned corpora; outputs are model outputs, not validated accuracy.",
                 "Research screening only; not experimental validation or clinical assessment.",
                 "No published leaderboard number is cited, so no delta is claimed.",
             ],
@@ -515,6 +524,7 @@ def run_screening(
         lgbm_params=dict(request.lgbm_params),
         fingerprint_bits=cache_width,
         n_members=request.n_members,
+        n_bootstrap=request.n_bootstrap,
         job_id=derive_job_id(request),
     )
     return ScreeningResult(

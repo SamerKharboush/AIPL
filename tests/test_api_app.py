@@ -9,6 +9,8 @@ out of domain, and the test asserts that it is flagged in the report the UI will
 from __future__ import annotations
 
 import time
+from concurrent.futures import ThreadPoolExecutor, TimeoutError
+from threading import Event
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -107,6 +109,55 @@ class TestHealthAndVersion:
 
 
 class TestLibraryUpload:
+    def test_slow_library_preparation_does_not_block_health_requests(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        started = Event()
+        release = Event()
+        cache = client.app.state.cache
+        prepare = cache.prepare
+
+        def delayed_prepare(smiles: tuple[str, ...], digest: Any) -> Any:
+            started.set()
+            if not release.wait(timeout=5):
+                raise TimeoutError("test upload was not released")
+            return prepare(smiles, digest)
+
+        monkeypatch.setattr(cache, "prepare", delayed_prepare)
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            upload = executor.submit(
+                client.post,
+                "/libraries",
+                json={"csv_text": library_csv(synthetic_library(seed=21, n_rows=6))},
+            )
+            assert started.wait(timeout=5)
+            health = executor.submit(client.get, "/health")
+            try:
+                response = health.result(timeout=1)
+            except TimeoutError as exc:
+                raise AssertionError("library preparation blocked the API event loop") from exc
+            finally:
+                release.set()
+
+            assert response.status_code == 200
+            assert upload.result(timeout=5).status_code == 200
+
+    def test_curated_endpoint_catalog_is_pinned_to_the_manifest(self, client: TestClient) -> None:
+        response = client.get("/curated-endpoints")
+        assert response.status_code == 200
+        endpoints = {item["name"]: item for item in response.json()}
+        ames = endpoints["ames_mutagenicity"]
+        assert ames["training_csv"] == "data/raw/ames_mutagenicity.csv"
+        assert ames["expected_digest"] == (
+            "7bca686ca7d0bd34905ebebcfffd699433ecd82c4ee8b12205b33c9b02f11f1e"
+        )
+        assert ames["lgbm_params"] == {
+            "n_estimators": 1200,
+            "num_leaves": 63,
+            "learning_rate": 0.02,
+        }
+        assert endpoints["clearance_invivo"]["date_column"] == "date"
+
     def test_a_library_returns_its_digest_and_validation_summary(self, client: TestClient) -> None:
         smiles = synthetic_library(seed=21, n_rows=6)
         response = client.post("/libraries", json={"csv_text": library_csv(smiles)})
@@ -114,6 +165,7 @@ class TestLibraryUpload:
         body = response.json()
         assert len(body["library_digest"]) == 64
         assert body["validation_summary"]["n_input_rows"] == 6
+        assert "duplicate_skeleton_structure_keys" in body["validation_summary"]
         assert body["provenance"]["library_digest"] == body["library_digest"]
 
     def test_the_digest_is_order_independent(self, client: TestClient) -> None:

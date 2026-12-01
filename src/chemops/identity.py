@@ -14,6 +14,7 @@ from rdkit.Chem.MolStandardize import rdMolStandardize
 from chemops.types import StandardizedStructure, StructureKey
 
 _TAUTOMER_ENUMERATOR = rdMolStandardize.TautomerEnumerator()
+_TAUTOMER_ENUMERATOR.SetRemoveSp3Stereo(False)
 
 
 def structure_key(structure: StandardizedStructure) -> StructureKey:

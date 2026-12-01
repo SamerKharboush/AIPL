@@ -9,6 +9,7 @@ first.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -24,10 +25,13 @@ from admet_api.provenance import (
     lockfile_hash,
     provenance_from_report,
 )
-from admet_api.screening import request_from_provenance, run_screening
+from admet_api.screening import _refusal_report, request_from_provenance, run_screening
 from admet_api.screening_report import render_json, report_dict
+from admet_campaign.runner import CampaignConfig
 from admet_models.types import TaskType
+from chemops.types import SplitKind
 from tests.fixtures.lgbm_params import TEST_SCALE_LGBM_PARAMS
+from tests.fixtures.synthetic_campaign import synthetic_corpus
 from tests.fixtures.synthetic_screening import binary_request
 
 if TYPE_CHECKING:
@@ -60,6 +64,7 @@ def _provenance(**overrides: object) -> Provenance:
         "lgbm_params": dict(TEST_SCALE_LGBM_PARAMS),
         "fingerprint_bits": 128,
         "n_members": 3,
+        "n_bootstrap": 40,
         "job_id": "a" * 64,
     }
     base.update(overrides)
@@ -89,6 +94,10 @@ class TestProvenanceIsDeterministic:
     def test_round_trips_through_json_unchanged(self) -> None:
         original = _provenance()
         assert Provenance.from_json(original.to_json()) == original
+
+    def test_round_trip_preserves_non_default_bootstrap_count(self) -> None:
+        original = _provenance(n_bootstrap=75)
+        assert Provenance.from_json(original.to_json()).n_bootstrap == 75
 
     def test_reports_every_first_party_package(self) -> None:
         _, versions = environment_block()
@@ -123,11 +132,21 @@ class TestRegenerationFromTheProvenanceBlock:
 
     def test_the_regenerated_run_reproduces_the_report(self, tmp_path: Path) -> None:
         """The exit test proper: re-run from the block alone and compare the reports."""
-        request = binary_request(tmp_path)
+        request = replace(binary_request(tmp_path), n_bootstrap=60)
         first = render_json(run_screening(request, LibraryFeatureCache()))
         rebuilt = request_from_provenance(provenance_from_report(first))
+        assert rebuilt.n_bootstrap == request.n_bootstrap
         second = render_json(run_screening(rebuilt, LibraryFeatureCache()))
         assert first == second
+
+    def test_model_card_distinguishes_fixed_audit_and_requested_serving_coverage(
+        self, tmp_path: Path
+    ) -> None:
+        request = replace(binary_request(tmp_path), target_coverage=0.8)
+        result = run_screening(request, LibraryFeatureCache())
+        card = result.outcomes[0].model_card
+        assert "fixed 90% audit target" in card
+        assert "requested 80% target" in card
 
     def test_a_perturbed_provenance_block_does_not_reproduce_the_report(
         self, tmp_path: Path
@@ -148,3 +167,17 @@ class TestRegenerationFromTheProvenanceBlock:
         report = report_dict(run_screening(request, LibraryFeatureCache()))
         assert report["provenance"]["library_digest"] == request.library_digest.hexdigest
         assert report["provenance"]["seed"] == request.seed
+
+
+def test_refusal_audit_runs_temporal_check_for_a_temporal_split() -> None:
+    corpus = synthetic_corpus(seed=12, n_rows=160, task_type=TaskType.BINARY)
+    config = CampaignConfig(
+        split_kind=SplitKind.TEMPORAL,
+        seeds=(11, 23, 37),
+        model_version="synthetic-temporal-refusal",
+        lgbm_params=TEST_SCALE_LGBM_PARAMS,
+        n_bootstrap=40,
+        n_members=3,
+    )
+    report = _refusal_report(corpus, config=config, seed=11)
+    assert "temporal" in report.checks_run

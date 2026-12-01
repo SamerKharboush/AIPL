@@ -1,8 +1,8 @@
 """FastAPI serving layer, provenance, async jobs and Screening Reports.
 
-No endpoint accuracy claim is made here: the benchmark campaign has not been run.  The
-report renderers emit the research-screening and not-yet-benchmarked statements
-unconditionally.
+No endpoint accuracy claim is made for a request-specific model fit. The checked-in
+campaign records cover a limited set of pinned corpora; the report renderers state that
+their results do not transfer to a caller-supplied corpus.
 """
 
 from admet_api.app import MAX_LIBRARY_ROWS, LibraryStore, create_app

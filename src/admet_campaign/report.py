@@ -25,13 +25,12 @@ _NOT_CITED = "NOT YET CITED FROM A SOURCE"
 _NO_DELTA = "NOT COMPUTABLE: no cited published number"
 
 _BANNER: tuple[str, ...] = (
-    "> **The benchmark campaign has not been run.** These are harness outputs on "
-    "**synthetic data**, not benchmark results.",
-    f"> Every audited number below is **{_NOT_MEASURED}** on any real endpoint.",
-    "> No TDC, Polaris or ASAP/OpenADMET endpoint has been measured here. No published "
-    "leaderboard number has been cited, so the delta and its cause cannot be computed.",
-    "> Until the campaign completes, SPEC.md §5 is a **capability comparison, not an "
-    "accuracy result**.",
+    "> **These are outputs from the campaign records supplied to this renderer.** "
+    "A metric row appears only when its split passed the leakage gate; refused runs remain listed.",
+    "> This output does not establish that the broader TDC, Polaris or ASAP/OpenADMET campaign "
+    "is complete, and it makes no leaderboard comparison.",
+    "> No published leaderboard number is cited, so the delta and its cause cannot be computed. "
+    "SPEC.md §5 makes no measured-win claim.",
     "> This is a research-screening tool, not a replacement for experimental validation "
     "or clinical assessment.",
 )
@@ -98,7 +97,8 @@ def _model_card(record: EndpointRecord) -> str:
         model_version=record.model_version,
         lgbm_params=record.lgbm_params,
         training_data=(
-            "Harness output on synthetic data, not a benchmark corpus. "
+            "Harness output on the supplied pinned corpus; this card is not a leaderboard "
+            "comparison. "
             f"Dataset Digest `{digest.algorithm}:{digest.hexdigest}` ({digest.n_rows} rows); "
             f"fitted artefact `{record.branch_artifact_version}`."
         ),
@@ -116,7 +116,8 @@ def _model_card(record: EndpointRecord) -> str:
             "space is unavailable, so no Branch-A AD claim is made."
         ),
         limitations=[
-            "Campaign not run: synthetic harness output, not a benchmark result.",
+            "A gated metric on this corpus does not establish a leaderboard comparison or "
+            "broader campaign completion.",
             "Research screening only; not experimental validation or clinical assessment.",
             "Published leaderboard numbers are not cited, so delta and cause are unavailable.",
         ],

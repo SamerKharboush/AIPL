@@ -2,10 +2,11 @@
 
     uv run python -m scripts.benchmark_report
 
-Reads every ``docs/benchmark/results/*.json`` written by :mod:`scripts.benchmark` and
-writes ``docs/benchmark/RESULTS.md``. It computes nothing: every value it prints was
-produced by ``trustbioeval.gate.evaluate`` and is copied through with its confidence
-interval attached.
+Reads the default MapLight, unrepaired result records written by :mod:`scripts.benchmark`
+and writes ``docs/benchmark/RESULTS.md``. Isolated ECFP and repair experiments are excluded
+so they cannot silently change the benchmark table. It computes nothing: every value it
+prints was produced by ``trustbioeval.gate.evaluate`` and is copied through with its
+confidence interval attached.
 
 On the reference points
 -----------------------
@@ -124,7 +125,13 @@ def _load() -> list[dict[str, Any]]:
     if not RESULTS_DIR.is_dir():
         raise SystemExit(f"no results directory at {RESULTS_DIR}; run scripts.benchmark first")
     results = [
-        json.loads(path.read_text(encoding="utf-8")) for path in sorted(RESULTS_DIR.glob("*.json"))
+        result
+        for path in sorted(RESULTS_DIR.glob("*.json"))
+        if (
+            (result := json.loads(path.read_text(encoding="utf-8"))).get("feature_set", "maplight")
+            == "maplight"
+            and not result.get("repair_leakage", False)
+        )
     ]
     if not results:
         raise SystemExit(f"no result files in {RESULTS_DIR}")

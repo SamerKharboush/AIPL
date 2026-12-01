@@ -1,6 +1,7 @@
 import type {
   JobStatusResponse,
   JobSubmitResponse,
+  CuratedEndpoint,
   LibraryResponse,
   ReportJsonResponse,
   ScreeningJobRequest,
@@ -64,6 +65,10 @@ export function uploadLibrary(
   return request<LibraryResponse>('/libraries', jsonPost({ csv_text: csvText }), signal);
 }
 
+export function getCuratedEndpoints(signal?: AbortSignal): Promise<CuratedEndpoint[]> {
+  return request<CuratedEndpoint[]>('/curated-endpoints', { method: 'GET' }, signal);
+}
+
 export function submitJob(
   payload: ScreeningJobRequest,
   signal?: AbortSignal,
@@ -89,7 +94,11 @@ export function getReportJson(
   );
 }
 
-export function reportLinks(jobId: string): { json: string; html: string } {
+export function reportLinks(jobId: string): { json: string; html: string; pdf: string } {
   const base = `/jobs/${encodeURIComponent(jobId)}`;
-  return { json: `${base}/report.json`, html: `${base}/report.html` };
+  return {
+    json: `${base}/report.json`,
+    html: `${base}/report.html`,
+    pdf: `${base}/report.pdf`,
+  };
 }
